@@ -6,7 +6,7 @@ metadata:
     {{- include "realworld.labels" . | nindent 4 }}
 data:
   DB_HOST: {{ include "realworld.dbHost" . | quote }}
-  DB_PORT: {{ .Values.config.dbPort | quote }}
+  DB_PORT: {{ include "realworld.dbPort" . | quote }}
   DB_NAME: {{ .Values.config.dbName | quote }}
   DB_USER: {{ .Values.config.dbUser | quote }}
   {{- if .Values.config.springProfilesActive }}

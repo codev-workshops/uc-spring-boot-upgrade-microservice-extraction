@@ -6,17 +6,17 @@ Expand the name of the chart.
 {{- end }}
 
 {{/*
-Create a default fully qualified app name.
+Create a default fully qualified app name, leaving room for component suffixes (e.g. "-postgres-data").
 */}}
 {{- define "realworld.fullname" -}}
 {{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- .Values.fullnameOverride | trunc 49 | trimSuffix "-" }}
 {{- else }}
 {{- $name := default .Chart.Name .Values.nameOverride }}
 {{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- .Release.Name | trunc 49 | trimSuffix "-" }}
 {{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- printf "%s-%s" .Release.Name $name | trunc 49 | trimSuffix "-" }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -81,5 +81,13 @@ app.kubernetes.io/component: {{ .component }}
 {{- include "realworld.postgresServiceName" . }}
 {{- else }}
 {{- fail "config.dbHost must be set when postgres.enabled is false" }}
+{{- end }}
+{{- end }}
+
+{{- define "realworld.dbPort" -}}
+{{- if and .Values.postgres.enabled (not .Values.config.dbHost) }}
+{{- .Values.postgres.service.port | toString }}
+{{- else }}
+{{- .Values.config.dbPort | toString }}
 {{- end }}
 {{- end }}

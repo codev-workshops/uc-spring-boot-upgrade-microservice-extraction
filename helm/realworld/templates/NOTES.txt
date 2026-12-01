@@ -6,7 +6,7 @@ Services:
 {{- if .Values.postgres.enabled }}
   - Postgres: {{ include "realworld.postgresServiceName" . }}:{{ .Values.postgres.service.port }} (in-cluster)
 {{- else }}
-  - Postgres: {{ include "realworld.dbHost" . }}:{{ .Values.config.dbPort }} (external)
+  - Postgres: {{ include "realworld.dbHost" . }}:{{ include "realworld.dbPort" . }} (external)
 {{- end }}
 
 {{- if .Values.ingress.enabled }}
