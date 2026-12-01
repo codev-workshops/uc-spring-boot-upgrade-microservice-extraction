@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import graphql.execution.DataFetcherResult;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.spring.api.exception.InvalidAuthenticationException;
 import io.spring.application.user.RegisterParam;
 import io.spring.application.user.UpdateUserCommand;
@@ -37,6 +38,7 @@ public class UserMutationTest extends GraphQLTestBase {
   private PasswordEncoder passwordEncoder;
   private UserService userService;
   private UserMutation userMutation;
+  private SimpleMeterRegistry meterRegistry;
   private User user;
 
   @BeforeEach
@@ -44,7 +46,8 @@ public class UserMutationTest extends GraphQLTestBase {
     userRepository = mock(UserRepository.class);
     passwordEncoder = mock(PasswordEncoder.class);
     userService = mock(UserService.class);
-    userMutation = new UserMutation(userRepository, passwordEncoder, userService);
+    meterRegistry = new SimpleMeterRegistry();
+    userMutation = new UserMutation(userRepository, passwordEncoder, userService, meterRegistry);
     user = new User("john@jacob.com", "johnjacob", "encoded", "", "");
   }
 
@@ -103,6 +106,8 @@ public class UserMutationTest extends GraphQLTestBase {
 
     Assertions.assertNotNull(result.getData());
     Assertions.assertEquals(user, result.getLocalContext());
+    Assertions.assertEquals(
+        1.0, meterRegistry.counter("users.login", "outcome", "success").count());
   }
 
   @Test
@@ -112,6 +117,8 @@ public class UserMutationTest extends GraphQLTestBase {
 
     Assertions.assertThrows(
         InvalidAuthenticationException.class, () -> userMutation.login("wrong", "john@jacob.com"));
+    Assertions.assertEquals(
+        1.0, meterRegistry.counter("users.login", "outcome", "failure").count());
   }
 
   @Test

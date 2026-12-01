@@ -4,6 +4,7 @@ import com.netflix.graphql.dgs.DgsComponent;
 import com.netflix.graphql.dgs.DgsData;
 import com.netflix.graphql.dgs.InputArgument;
 import graphql.execution.DataFetcherResult;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.spring.api.exception.InvalidAuthenticationException;
 import io.spring.application.user.RegisterParam;
 import io.spring.application.user.UpdateUserCommand;
@@ -32,6 +33,7 @@ public class UserMutation {
   private UserRepository userRepository;
   private PasswordEncoder encryptService;
   private UserService userService;
+  private MeterRegistry meterRegistry;
 
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.CreateUser)
   public DataFetcherResult<UserResult> createUser(@InputArgument("input") CreateUserInput input) {
@@ -57,11 +59,13 @@ public class UserMutation {
       @InputArgument("password") String password, @InputArgument("email") String email) {
     Optional<User> optional = userRepository.findByEmail(email);
     if (optional.isPresent() && encryptService.matches(password, optional.get().getPassword())) {
+      meterRegistry.counter("users.login", "outcome", "success").increment();
       return DataFetcherResult.<UserPayload>newResult()
           .data(UserPayload.newBuilder().build())
           .localContext(optional.get())
           .build();
     } else {
+      meterRegistry.counter("users.login", "outcome", "failure").increment();
       throw new InvalidAuthenticationException();
     }
   }
