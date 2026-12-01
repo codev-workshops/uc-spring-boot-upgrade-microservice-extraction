@@ -108,4 +108,4 @@ V1 already stored tags in their own `tags` table with an `article_tags` junction
 
 **Foreign keys:** PostgreSQL always enforces them; SQLite (tests) only with `PRAGMA foreign_keys = ON`, which this app does not set. `MyBatisArticleRepository.remove` and `MyBatisTagRepository.remove` delete `article_tags` rows explicitly, and articles are inserted before their links, so the code is correct with or without enforcement.
 
-**Rollback:** `db/rollback/U3__harden_tag_schema.sql` restores the V1 table shapes and removes the V3 history row. It is outside the Flyway locations (undo migrations need Flyway Teams), so run it manually. Merged tags stay merged and dropped rows are not restored.
+**Rollback:** `db/rollback/U3__harden_tag_schema.sql` restores the V1 table shapes (keeping V4's `text` tag name) and removes the V3 and V4 history rows, so Flyway reapplies both on the next start. It is outside the Flyway locations (undo migrations need Flyway Teams), so run it manually. Merged tags stay merged and dropped rows are not restored.

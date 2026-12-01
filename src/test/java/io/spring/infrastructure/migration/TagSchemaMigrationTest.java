@@ -93,7 +93,7 @@ public class TagSchemaMigrationTest {
 
   @Test
   public void should_roll_back_to_v1_schema() throws Exception {
-    migrate("3");
+    migrate(null);
     exec(
         "insert into articles (id, slug, created_at) values ('a1', 'a1', 0)",
         "insert into tags (id, name) values ('t1', 'java')",
