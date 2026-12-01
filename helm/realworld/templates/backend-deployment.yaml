@@ -135,3 +135,18 @@ spec:
             failureThreshold: {{ .Values.backend.probes.readiness.failureThreshold }}
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
+          {{- if .Values.config.dbCaCert.existingSecret }}
+          volumeMounts:
+            - name: db-ca
+              mountPath: /etc/realworld/db-ca
+              readOnly: true
+          {{- end }}
+      {{- if .Values.config.dbCaCert.existingSecret }}
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: {{ .Values.config.dbCaCert.existingSecret }}
+            items:
+              - key: {{ .Values.config.dbCaCert.key }}
+                path: {{ .Values.config.dbCaCert.key }}
+      {{- end }}

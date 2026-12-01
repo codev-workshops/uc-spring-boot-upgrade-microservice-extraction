@@ -11,6 +11,12 @@ config:
   dbUser: "realworld"
   # Optional PostgreSQL JDBC sslmode (e.g. "verify-full" in production for managed Postgres).
   dbSslMode: ""
+  # Optional Secret with the database server's CA certificate (PEM), e.g. the AWS RDS or
+  # Cloud SQL CA bundle, used with dbSslMode verify-ca/verify-full. When unset, the JVM's
+  # default truststore is used, which does not include most managed-database CAs.
+  dbCaCert:
+    existingSecret: ""
+    key: ca.crt
   # Optional comma-separated Spring profiles (e.g. "prod").
   springProfilesActive: ""
   # Optional Flyway locations override (e.g. omit db/seed/{vendor} in production).
