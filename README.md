@@ -93,7 +93,28 @@ npm run dev
 
 The frontend will run on http://localhost:3000 and connect to the backend on port 8080.
 
-**Note**: The `npm run dev` script includes `NODE_OPTIONS=--openssl-legacy-provider` for compatibility with newer Node versions, but Node 14-16 is still recommended for best compatibility.
+**Note**: On Node 17+ (OpenSSL 3), webpack 4 needs `NODE_OPTIONS=--openssl-legacy-provider` for `npm run dev` and `npm run build`. Node 14-16 (and the `node:16` Docker image) need no extra flags.
+
+### How the frontend reaches the backend
+
+The browser calls the backend through the same-origin path prefix `/api` (e.g. `/api/articles` → backend `/articles`). Server-side rendering (`getInitialProps`) calls the backend directly. The frontend's own `pages/api/[...path].ts` route proxies `/api/*` to the backend, so the same setup works in `npm run dev`, in `docker run` and behind an Ingress.
+
+| Variable | When read | Default | Purpose |
+| --- | --- | --- | --- |
+| `BACKEND_INTERNAL_URL` | runtime (Next server only) | `http://localhost:8080` | Backend base URL for SSR fetches and the `/api` proxy |
+| `NEXT_PUBLIC_API_URL` | **build time** (inlined into the browser bundle) | unset → `/api` | Optional absolute backend URL for the browser; leave unset so one image works everywhere |
+| `PORT` | runtime | `3000` | Port `next start` listens on |
+
+### Frontend Docker image
+
+```bash
+cd frontend
+docker build -t realworld-frontend .
+docker run -p 3000:3000 --add-host=host.docker.internal:host-gateway \
+  -e BACKEND_INTERNAL_URL=http://host.docker.internal:8080 realworld-frontend
+```
+
+Behind an Ingress, either send every path to the frontend (port 3000) and let it proxy `/api`, or route the `/api` prefix straight to the backend (port 8080) with the `/api` prefix stripped and everything else to the frontend. The backend has no `/api` context path, so the prefix must be stripped.
 
 # Try it out with [Docker](https://www.docker.com/)
 

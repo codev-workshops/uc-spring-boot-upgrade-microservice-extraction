@@ -1,4 +1,11 @@
-export const SERVER_BASE_URL = `http://localhost:8080`;
+// Browser requests go to the same-origin `/api` prefix (routed to the backend by the
+// Ingress, or by the `pages/api/[...path].ts` proxy). Server-side rendering has no
+// origin, so it calls the backend directly via the runtime-only BACKEND_INTERNAL_URL.
+// NEXT_PUBLIC_API_URL is inlined at build time and overrides the browser base URL.
+export const SERVER_BASE_URL =
+  typeof window === "undefined"
+    ? process.env.BACKEND_INTERNAL_URL || "http://localhost:8080"
+    : process.env.NEXT_PUBLIC_API_URL || "/api";
 
 export const APP_NAME = `conduit`;
 
