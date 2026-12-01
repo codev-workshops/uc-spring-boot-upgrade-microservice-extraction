@@ -143,6 +143,8 @@ The `helm/realworld/` chart deploys the Spring Boot backend, Next.js frontend, I
 docker build -t realworld-frontend ./frontend
 ```
 
+> **Note (Docker Engine 29+):** Spring Boot 2.6.3's `bootBuildImage` uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:11-jre` image tagged `spring-boot-realworld-example-app:latest`.
+
 If deploying to a local `kind` cluster, load both images into the cluster:
 
 ```bash
@@ -174,12 +176,12 @@ curl -H "Host: realworld.local" http://localhost/
 
 ## 4. Production deployment
 
-`helm/realworld/values-prod.yaml` disables in-cluster Postgres, enables the backend HPA (min 2, max 10, 70% CPU), raises resource limits, pins image tags, and enables TLS with `cert-manager` annotations:
+`helm/realworld/values-prod.yaml` disables in-cluster Postgres, omits Flyway seed migrations, enforces PostgreSQL TLS (`dbSslMode: verify-full`), enables the backend HPA (min 2, max 10, 70% CPU), raises resource limits, pins image tags, and enables TLS with `cert-manager` annotations. Tag and push both images to your registry matching `backend.image` and `frontend.image` in `values-prod.yaml` before deploying:
 
 ```bash
 helm upgrade --install realworld ./helm/realworld -f helm/realworld/values-prod.yaml \
-  --set config.dbHost=<your-managed-postgres-host> \
-  --set secret.existingSecret=<your-externally-managed-secret>
+  --set config.dbHost=postgres.prod.example.com \
+  --set secret.existingSecret=realworld-prod-secrets
 ```
 
 # Try it out with a RealWorld frontend
