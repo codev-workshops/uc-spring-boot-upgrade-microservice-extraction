@@ -13,7 +13,8 @@ config:
 secret:
   existingSecret: ""
   dbPassword: "realworld"
-  jwtSecret: "dev-only-jwt-secret-replace-in-production-0123456789abcdef0123456789abcdef"
+  # Auto-generated (64 random bytes) on install when left empty.
+  jwtSecret: ""
 
 backend:
   replicaCount: 1

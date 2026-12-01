@@ -21,8 +21,9 @@ config:
 secret:
   existingSecret: ""
   dbPassword: "realworld"
-  # HS512 requires at least 64 bytes. Replace with a cryptographically random value in production.
-  jwtSecret: "dev-only-jwt-secret-replace-in-production-0123456789abcdef0123456789abcdef"
+  # HS512 requires at least 64 bytes. Leave empty to auto-generate a random 64-byte key per install
+  # (preserved across upgrades); in production supply via `existingSecret`.
+  jwtSecret: ""
 
 backend:
   replicaCount: 1
