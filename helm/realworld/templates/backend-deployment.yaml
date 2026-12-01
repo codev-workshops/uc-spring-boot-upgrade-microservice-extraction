@@ -1,3 +1,5 @@
+{{- $dbCaSecret := dig "dbCaCert" "existingSecret" "" .Values.config }}
+{{- $dbCaKey := dig "dbCaCert" "key" "ca.crt" .Values.config }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -135,18 +137,18 @@ spec:
             failureThreshold: {{ .Values.backend.probes.readiness.failureThreshold }}
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
-          {{- if .Values.config.dbCaCert.existingSecret }}
+          {{- if $dbCaSecret }}
           volumeMounts:
             - name: db-ca
               mountPath: /etc/realworld/db-ca
               readOnly: true
           {{- end }}
-      {{- if .Values.config.dbCaCert.existingSecret }}
+      {{- if $dbCaSecret }}
       volumes:
         - name: db-ca
           secret:
-            secretName: {{ .Values.config.dbCaCert.existingSecret }}
+            secretName: {{ $dbCaSecret | toString | quote }}
             items:
-              - key: {{ .Values.config.dbCaCert.key }}
-                path: {{ .Values.config.dbCaCert.key }}
+              - key: {{ $dbCaKey | toString | quote }}
+                path: {{ $dbCaKey | toString | quote }}
       {{- end }}

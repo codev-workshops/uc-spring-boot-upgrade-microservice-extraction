@@ -11,8 +11,8 @@ data:
   DB_USER: {{ .Values.config.dbUser | quote }}
   {{- if .Values.config.dbSslMode }}
   {{- $sslParams := printf "sslmode=%s" .Values.config.dbSslMode }}
-  {{- if .Values.config.dbCaCert.existingSecret }}
-  {{- $sslParams = printf "%s&sslrootcert=/etc/realworld/db-ca/%s" $sslParams .Values.config.dbCaCert.key }}
+  {{- if (dig "dbCaCert" "existingSecret" "" .Values.config) }}
+  {{- $sslParams = printf "%s&sslrootcert=/etc/realworld/db-ca/%v" $sslParams (dig "dbCaCert" "key" "ca.crt" .Values.config) }}
   {{- else if or (eq .Values.config.dbSslMode "verify-ca") (eq .Values.config.dbSslMode "verify-full") }}
   {{- $sslParams = printf "%s&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory" $sslParams }}
   {{- end }}
