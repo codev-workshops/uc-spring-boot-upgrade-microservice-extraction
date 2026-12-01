@@ -22,6 +22,12 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
+  private final CorrelationIdFilter correlationIdFilter;
+
+  public WebSecurityConfig(CorrelationIdFilter correlationIdFilter) {
+    this.correlationIdFilter = correlationIdFilter;
+  }
+
   @Bean
   public JwtTokenFilter jwtTokenFilter() {
     return new JwtTokenFilter();
@@ -58,10 +64,15 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         .permitAll()
         .antMatchers(HttpMethod.GET, "/articles/**", "/profiles/**", "/tags")
         .permitAll()
+        .antMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
+        .permitAll()
+        .antMatchers("/actuator/**")
+        .authenticated()
         .anyRequest()
         .authenticated();
 
     http.addFilterBefore(jwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+    http.addFilterBefore(correlationIdFilter, JwtTokenFilter.class);
   }
 
   @Bean
@@ -75,7 +86,13 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
     configuration.setAllowCredentials(false);
     // setAllowedHeaders is important! Without it, OPTIONS preflight request
     // will fail with 403 Invalid CORS request
-    configuration.setAllowedHeaders(asList("Authorization", "Cache-Control", "Content-Type"));
+    configuration.setAllowedHeaders(
+        asList(
+            "Authorization",
+            "Cache-Control",
+            "Content-Type",
+            CorrelationIdFilter.CORRELATION_ID_HEADER));
+    configuration.setExposedHeaders(asList(CorrelationIdFilter.CORRELATION_ID_HEADER));
     final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);
     return source;
