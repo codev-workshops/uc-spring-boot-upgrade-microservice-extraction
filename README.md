@@ -36,11 +36,13 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The secret key is stored in `application.properties`.
+The signing key is read from the `JWT_SECRET` environment variable; `application.properties` holds a development-only default.
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+The application uses PostgreSQL. Connection settings come from environment variables (defaults in brackets): `DB_HOST` (`localhost`), `DB_PORT` (`5432`), `DB_NAME` (`realworld`), `DB_USER` (`realworld`), `DB_PASSWORD` (`realworld`).
+
+Tests use an in-memory SQLite database (`application-test.properties`), so `./gradlew test` needs no running database. See [SCHEMA_CHANGES.md](SCHEMA_CHANGES.md) for how migrations are split per database.
 
 ## Sample Data & Login Credentials
 
@@ -64,11 +66,12 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 ## Backend (Spring Boot)
 
-You'll need Java 11 installed.
+You'll need Java 11 and a PostgreSQL database, for example:
 
+    docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
     ./gradlew bootRun
 
-**Note**: `bootRun` automatically cleans and recreates the database with seed data on each run to avoid Flyway migration conflicts during development.
+Flyway creates the schema and loads the seed data on first start; data persists across restarts.
 
 To test that it works, open a browser tab at http://localhost:8080/tags .  
 Alternatively, you can run
@@ -121,7 +124,10 @@ Behind an Ingress, either send every path to the frontend (port 3000) and let it
 You'll need Docker installed.
 	
     ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
-    docker run -p 8081:8080 spring-boot-realworld-example-app
+    docker network create realworld
+    docker run -d --name realworld-db --network realworld -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    until docker exec realworld-db pg_isready -h localhost -U realworld -d realworld; do sleep 1; done
+    docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db spring-boot-realworld-example-app
 
 # Try it out with a RealWorld frontend
 

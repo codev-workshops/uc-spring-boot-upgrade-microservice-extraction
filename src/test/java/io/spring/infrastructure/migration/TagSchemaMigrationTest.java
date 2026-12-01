@@ -19,6 +19,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class TagSchemaMigrationTest {
+  private static final String[] SCHEMA = {
+    "classpath:db/migration/common", "classpath:db/migration/sqlite"
+  };
   private Path dbFile;
   private String url;
 
@@ -35,7 +38,7 @@ public class TagSchemaMigrationTest {
 
   @Test
   public void should_merge_duplicates_and_drop_invalid_rows() throws SQLException {
-    migrate("1", "classpath:db/migration");
+    migrate("1");
     exec(
         "insert into articles (id, slug, created_at) values"
             + " ('a1', 'a1', 0), ('a2', 'a2', 0), ('no-tags', 'no-tags', 0)",
@@ -47,7 +50,7 @@ public class TagSchemaMigrationTest {
             + " ('a2', 't2'), ('a2', 't4'), ('a2', 't5'), ('a2', 't6'), ('a2', 't7'),"
             + " ('missing-article', 't1'), ('a1', 'missing-tag')");
 
-    migrate(null, "classpath:db/migration");
+    migrate(null);
 
     Assertions.assertEquals(List.of("t1|java", "t4|spring"), rows("select id, name from tags"));
     Assertions.assertEquals(
@@ -57,7 +60,7 @@ public class TagSchemaMigrationTest {
 
   @Test
   public void should_enforce_constraints_after_migration() throws SQLException {
-    migrate(null, "classpath:db/migration");
+    migrate(null);
     exec(
         "insert into articles (id, slug, created_at) values ('a1', 'a1', 0)",
         "insert into tags (id, name) values ('t1', 'java')",
@@ -76,11 +79,11 @@ public class TagSchemaMigrationTest {
 
   @Test
   public void should_preserve_seed_data() throws SQLException {
-    migrate("2", "classpath:db/migration", "classpath:db/seed");
+    migrate("2", "classpath:db/seed/sqlite");
     List<String> tagsBefore = rows("select id, name from tags");
     List<String> linksBefore = rows("select article_id, tag_id from article_tags");
 
-    migrate(null, "classpath:db/migration", "classpath:db/seed");
+    migrate(null, "classpath:db/seed/sqlite");
 
     Assertions.assertEquals(7, tagsBefore.size());
     Assertions.assertEquals(15, linksBefore.size());
@@ -90,7 +93,7 @@ public class TagSchemaMigrationTest {
 
   @Test
   public void should_roll_back_to_v1_schema() throws Exception {
-    migrate(null, "classpath:db/migration");
+    migrate(null);
     exec(
         "insert into articles (id, slug, created_at) values ('a1', 'a1', 0)",
         "insert into tags (id, name) values ('t1', 'java')",
@@ -116,10 +119,12 @@ public class TagSchemaMigrationTest {
         List.of("1"), rows("select max(cast(version as integer)) from flyway_schema_history"));
   }
 
-  private void migrate(String target, String... locations) {
+  private void migrate(String target, String... extraLocations) {
+    List<String> locations = new ArrayList<>(List.of(SCHEMA));
+    locations.addAll(List.of(extraLocations));
     Flyway.configure()
         .dataSource(url, "", "")
-        .locations(locations)
+        .locations(locations.toArray(new String[0]))
         .target(target == null ? "latest" : target)
         .load()
         .migrate();
