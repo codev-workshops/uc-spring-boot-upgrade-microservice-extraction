@@ -3,6 +3,7 @@ package io.spring.application.article;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.article.Tag;
@@ -19,11 +20,13 @@ public class ArticleCommandServiceTest {
   private ArticleRepository articleRepository;
   private ArticleCommandService articleCommandService;
   private User user;
+  private SimpleMeterRegistry meterRegistry;
 
   @BeforeEach
   public void setUp() {
     articleRepository = mock(ArticleRepository.class);
-    articleCommandService = new ArticleCommandService(articleRepository);
+    meterRegistry = new SimpleMeterRegistry();
+    articleCommandService = new ArticleCommandService(articleRepository, meterRegistry);
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
   }
 
@@ -49,6 +52,7 @@ public class ArticleCommandServiceTest {
     Assertions.assertEquals(
         Arrays.asList("java", "spring"),
         saved.getTags().stream().map(Tag::getName).collect(Collectors.toList()));
+    Assertions.assertEquals(1.0, meterRegistry.counter("articles.created").count());
   }
 
   @Test
@@ -73,5 +77,6 @@ public class ArticleCommandServiceTest {
     Assertions.assertEquals("new body", saved.getBody());
     Assertions.assertEquals("old desc", saved.getDescription());
     Assertions.assertTrue(saved.getUpdatedAt().isAfter(saved.getCreatedAt()));
+    Assertions.assertEquals(1.0, meterRegistry.counter("articles.updated").count());
   }
 }

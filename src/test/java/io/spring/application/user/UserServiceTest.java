@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import org.junit.jupiter.api.Assertions;
@@ -17,12 +18,14 @@ public class UserServiceTest {
   private UserRepository userRepository;
   private PasswordEncoder passwordEncoder;
   private UserService userService;
+  private SimpleMeterRegistry meterRegistry;
 
   @BeforeEach
   public void setUp() {
     userRepository = mock(UserRepository.class);
     passwordEncoder = mock(PasswordEncoder.class);
-    userService = new UserService(userRepository, "default-image", passwordEncoder);
+    meterRegistry = new SimpleMeterRegistry();
+    userService = new UserService(userRepository, "default-image", passwordEncoder, meterRegistry);
   }
 
   @Test
@@ -40,6 +43,7 @@ public class UserServiceTest {
     Assertions.assertEquals("encoded", saved.getPassword());
     Assertions.assertEquals("", saved.getBio());
     Assertions.assertEquals("default-image", saved.getImage());
+    Assertions.assertEquals(1.0, meterRegistry.counter("users.registered").count());
   }
 
   @Test
@@ -57,5 +61,6 @@ public class UserServiceTest {
     Assertions.assertEquals("123", saved.getPassword());
     Assertions.assertEquals("new bio", saved.getBio());
     Assertions.assertEquals("old image", saved.getImage());
+    Assertions.assertEquals(1.0, meterRegistry.counter("users.updated").count());
   }
 }
