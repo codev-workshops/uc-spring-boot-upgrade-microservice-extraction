@@ -7,6 +7,7 @@ PostgreSQL in the application, in-memory SQLite in tests, managed by Flyway. Ven
 | V1 | `db/migration/common/V1__create_tables.sql` | Initial tables |
 | V2 | `db/seed/{vendor}/V2__seed_data.sql` | Sample users, articles, tags (dev only) |
 | V3 | `db/migration/{vendor}/V3__harden_tag_schema.sql` | Constrain tags and the article/tag junction table |
+| V4 | `db/migration/{vendor}/V4__unbounded_text_columns.sql` | PostgreSQL: widen user-supplied `varchar` columns to `text` (SQLite never enforced the lengths); no-op on SQLite |
 
 ## ERD (after V3)
 
