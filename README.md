@@ -105,6 +105,7 @@ You'll need Docker installed.
     ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
     docker network create realworld
     docker run -d --name realworld-db --network realworld -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    until docker exec realworld-db pg_isready -U realworld -d realworld; do sleep 1; done
     docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db spring-boot-realworld-example-app
 
 # Try it out with a RealWorld frontend
