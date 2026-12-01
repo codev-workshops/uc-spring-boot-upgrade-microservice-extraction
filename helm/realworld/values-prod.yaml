@@ -15,6 +15,12 @@ config:
   dbUser: "realworld"
   # Require TLS with certificate and hostname verification against managed Postgres.
   dbSslMode: "verify-full"
+  # Secret (key `ca.crt`) with your provider's CA bundle, e.g. AWS RDS global-bundle.pem:
+  #   kubectl create secret generic realworld-db-ca --from-file=ca.crt=global-bundle.pem
+  # Leave existingSecret empty only if the JVM default truststore already trusts the DB certificate.
+  dbCaCert:
+    existingSecret: "realworld-db-ca"
+    key: ca.crt
   springProfilesActive: "prod"
   # Exclude seed data (sample users with documented passwords) in production.
   flywayLocations: "classpath:db/migration/common,classpath:db/migration/{vendor}"

@@ -176,7 +176,7 @@ curl -H "Host: realworld.local" http://localhost/
 
 ## 4. Production deployment
 
-`helm/realworld/values-prod.yaml` disables in-cluster Postgres, omits Flyway seed migrations, enforces PostgreSQL TLS (`dbSslMode: verify-full`), enables the backend HPA (min 2, max 10, 70% CPU), raises resource limits, pins image tags, and enables TLS with `cert-manager` annotations. Tag and push both images to your registry matching `backend.image` and `frontend.image` in `values-prod.yaml` before deploying:
+`helm/realworld/values-prod.yaml` disables in-cluster Postgres, omits Flyway seed migrations, enforces PostgreSQL TLS (`dbSslMode: verify-full`, verified against the CA in the `realworld-db-ca` Secret set by `config.dbCaCert`; create it from your provider's CA bundle, e.g. `kubectl create secret generic realworld-db-ca --from-file=ca.crt=global-bundle.pem` for AWS RDS), enables the backend HPA (min 2, max 10, 70% CPU), raises resource limits, pins image tags, and enables TLS with `cert-manager` annotations. Tag and push both images to your registry matching `backend.image` and `frontend.image` in `values-prod.yaml` before deploying:
 
 ```bash
 helm upgrade --install realworld ./helm/realworld -f helm/realworld/values-prod.yaml \

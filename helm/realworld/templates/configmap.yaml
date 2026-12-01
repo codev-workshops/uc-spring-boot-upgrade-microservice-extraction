@@ -11,7 +11,9 @@ data:
   DB_USER: {{ .Values.config.dbUser | quote }}
   {{- if .Values.config.dbSslMode }}
   {{- $sslParams := printf "sslmode=%s" .Values.config.dbSslMode }}
-  {{- if or (eq .Values.config.dbSslMode "verify-ca") (eq .Values.config.dbSslMode "verify-full") }}
+  {{- if (dig "dbCaCert" "existingSecret" "" .Values.config) }}
+  {{- $sslParams = printf "%s&sslrootcert=/etc/realworld/db-ca/%v" $sslParams (dig "dbCaCert" "key" "ca.crt" .Values.config) }}
+  {{- else if or (eq .Values.config.dbSslMode "verify-ca") (eq .Values.config.dbSslMode "verify-full") }}
   {{- $sslParams = printf "%s&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory" $sslParams }}
   {{- end }}
   SPRING_DATASOURCE_URL: {{ printf "jdbc:postgresql://%s:%s/%s?%s" (include "realworld.dbHost" .) (include "realworld.dbPort" .) .Values.config.dbName $sslParams | quote }}
