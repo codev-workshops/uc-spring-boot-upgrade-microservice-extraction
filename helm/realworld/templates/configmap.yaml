@@ -9,6 +9,9 @@ data:
   DB_PORT: {{ include "realworld.dbPort" . | quote }}
   DB_NAME: {{ .Values.config.dbName | quote }}
   DB_USER: {{ .Values.config.dbUser | quote }}
+  {{- if .Values.config.dbSslMode }}
+  SPRING_DATASOURCE_URL: {{ printf "jdbc:postgresql://%s:%s/%s?sslmode=%s" (include "realworld.dbHost" .) (include "realworld.dbPort" .) .Values.config.dbName .Values.config.dbSslMode | quote }}
+  {{- end }}
   {{- if .Values.config.springProfilesActive }}
   SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfilesActive | quote }}
   {{- end }}

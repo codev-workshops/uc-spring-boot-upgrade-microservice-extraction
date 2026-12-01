@@ -13,6 +13,8 @@ config:
   dbPort: "5432"
   dbName: "realworld"
   dbUser: "realworld"
+  # Require TLS with certificate and hostname verification against managed Postgres.
+  dbSslMode: "verify-full"
   springProfilesActive: "prod"
   # Exclude seed data (sample users with documented passwords) in production.
   flywayLocations: "classpath:db/migration/common,classpath:db/migration/{vendor}"

@@ -86,6 +86,13 @@ spec:
                 configMapKeyRef:
                   name: {{ include "realworld.configMapName" . }}
                   key: DB_USER
+            {{- if .Values.config.dbSslMode }}
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SPRING_DATASOURCE_URL
+            {{- end }}
             {{- if .Values.config.springProfilesActive }}
             - name: SPRING_PROFILES_ACTIVE
               valueFrom:

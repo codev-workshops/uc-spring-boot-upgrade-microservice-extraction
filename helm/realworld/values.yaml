@@ -9,6 +9,8 @@ config:
   dbPort: "5432"
   dbName: "realworld"
   dbUser: "realworld"
+  # Optional PostgreSQL JDBC sslmode (e.g. "verify-full" in production for managed Postgres).
+  dbSslMode: ""
   # Optional comma-separated Spring profiles (e.g. "prod").
   springProfilesActive: ""
   # Optional Flyway locations override (e.g. omit db/seed/{vendor} in production).
