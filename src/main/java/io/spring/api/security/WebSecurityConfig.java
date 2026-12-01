@@ -2,7 +2,6 @@ package io.spring.api.security;
 
 import static java.util.Arrays.asList;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,7 +22,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
-  @Autowired private CorrelationIdFilter correlationIdFilter;
+  private final CorrelationIdFilter correlationIdFilter;
+
+  public WebSecurityConfig(CorrelationIdFilter correlationIdFilter) {
+    this.correlationIdFilter = correlationIdFilter;
+  }
 
   @Bean
   public JwtTokenFilter jwtTokenFilter() {
