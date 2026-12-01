@@ -3,6 +3,7 @@ package io.spring.api;
 import static org.springframework.web.bind.annotation.RequestMethod.POST;
 
 import com.fasterxml.jackson.annotation.JsonRootName;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.spring.api.exception.InvalidAuthenticationException;
 import io.spring.application.UserQueryService;
 import io.spring.application.data.UserData;
@@ -35,6 +36,7 @@ public class UsersApi {
   private PasswordEncoder passwordEncoder;
   private JwtService jwtService;
   private UserService userService;
+  private MeterRegistry meterRegistry;
 
   @RequestMapping(path = "/users", method = POST)
   public ResponseEntity createUser(@Valid @RequestBody RegisterParam registerParam) {
@@ -50,6 +52,7 @@ public class UsersApi {
     if (optional.isPresent()
         && passwordEncoder.matches(loginParam.getPassword(), optional.get().getPassword())) {
       UserData userData = userQueryService.findById(optional.get().getId()).get();
+      meterRegistry.counter("users.login", "outcome", "success").increment();
       return ResponseEntity.ok(
           userResponse(new UserWithToken(userData, jwtService.toToken(optional.get()))));
     } else {
