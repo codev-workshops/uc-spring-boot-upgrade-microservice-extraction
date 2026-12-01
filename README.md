@@ -103,7 +103,9 @@ The frontend will run on http://localhost:3000 and connect to the backend on por
 You'll need Docker installed.
 	
     ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
-    docker run -p 8081:8080 spring-boot-realworld-example-app
+    docker network create realworld
+    docker run -d --name realworld-db --network realworld -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db spring-boot-realworld-example-app
 
 # Try it out with a RealWorld frontend
 
