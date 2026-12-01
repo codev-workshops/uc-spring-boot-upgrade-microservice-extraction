@@ -10,7 +10,11 @@ data:
   DB_NAME: {{ .Values.config.dbName | quote }}
   DB_USER: {{ .Values.config.dbUser | quote }}
   {{- if .Values.config.dbSslMode }}
-  SPRING_DATASOURCE_URL: {{ printf "jdbc:postgresql://%s:%s/%s?sslmode=%s&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory" (include "realworld.dbHost" .) (include "realworld.dbPort" .) .Values.config.dbName .Values.config.dbSslMode | quote }}
+  {{- $sslParams := printf "sslmode=%s" .Values.config.dbSslMode }}
+  {{- if or (eq .Values.config.dbSslMode "verify-ca") (eq .Values.config.dbSslMode "verify-full") }}
+  {{- $sslParams = printf "%s&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory" $sslParams }}
+  {{- end }}
+  SPRING_DATASOURCE_URL: {{ printf "jdbc:postgresql://%s:%s/%s?%s" (include "realworld.dbHost" .) (include "realworld.dbPort" .) .Values.config.dbName $sslParams | quote }}
   {{- end }}
   {{- if .Values.config.springProfilesActive }}
   SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfilesActive | quote }}
