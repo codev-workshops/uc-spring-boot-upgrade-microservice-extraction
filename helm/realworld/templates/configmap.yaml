@@ -12,3 +12,6 @@ data:
   {{- if .Values.config.springProfilesActive }}
   SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfilesActive | quote }}
   {{- end }}
+  {{- if .Values.config.flywayLocations }}
+  SPRING_FLYWAY_LOCATIONS: {{ .Values.config.flywayLocations | quote }}
+  {{- end }}

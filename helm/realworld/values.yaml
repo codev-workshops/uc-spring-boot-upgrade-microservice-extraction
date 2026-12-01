@@ -11,6 +11,8 @@ config:
   dbUser: "realworld"
   # Optional comma-separated Spring profiles (e.g. "prod").
   springProfilesActive: ""
+  # Optional Flyway locations override (e.g. omit db/seed/{vendor} in production).
+  flywayLocations: ""
 
 # Secret values for database credentials and JWT signing.
 # PRODUCTION NOTE: Do not commit real credentials in values files. Either reference a

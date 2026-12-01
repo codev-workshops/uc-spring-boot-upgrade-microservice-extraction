@@ -93,6 +93,13 @@ spec:
                   name: {{ include "realworld.configMapName" . }}
                   key: SPRING_PROFILES_ACTIVE
             {{- end }}
+            {{- if .Values.config.flywayLocations }}
+            - name: SPRING_FLYWAY_LOCATIONS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SPRING_FLYWAY_LOCATIONS
+            {{- end }}
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:

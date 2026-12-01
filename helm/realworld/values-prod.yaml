@@ -14,6 +14,8 @@ config:
   dbName: "realworld"
   dbUser: "realworld"
   springProfilesActive: "prod"
+  # Exclude seed data (sample users with documented passwords) in production.
+  flywayLocations: "classpath:db/migration/common,classpath:db/migration/{vendor}"
 
 secret:
   # Point to an externally managed Kubernetes Secret in production.
