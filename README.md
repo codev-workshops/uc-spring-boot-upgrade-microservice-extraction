@@ -129,6 +129,61 @@ You'll need Docker installed.
     until docker exec realworld-db pg_isready -h localhost -U realworld -d realworld; do sleep 1; done
     docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db spring-boot-realworld-example-app
 
+# Deploy to Kubernetes with Helm
+
+The `helm/realworld/` chart deploys the Spring Boot backend, Next.js frontend, Ingress (`ingress-nginx`), optional HPA, and an optional in-cluster PostgreSQL instance.
+
+## 1. Build both container images
+
+```bash
+# Backend image (Spring Boot Cloud Native Buildpacks; requires Java 11)
+./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
+
+# Frontend image (leave NEXT_PUBLIC_API_URL unset so one image works across environments)
+docker build -t realworld-frontend ./frontend
+```
+
+> **Note (Docker Engine 29+):** Spring Boot 2.6.3's `bootBuildImage` uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:11-jre` image tagged `spring-boot-realworld-example-app:latest`.
+
+If deploying to a local `kind` cluster, load both images into the cluster:
+
+```bash
+kind load docker-image spring-boot-realworld-example-app:latest realworld-frontend:latest
+```
+
+## 2. Configuration and secrets
+
+The chart wires non-secret settings via a `ConfigMap` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, optional `SPRING_PROFILES_ACTIVE`) and sensitive values via a `Secret` (`DB_PASSWORD`, `JWT_SECRET`). The frontend receives `BACKEND_INTERNAL_URL` pointing at the backend `ClusterIP` Service (`:8080`).
+
+- **PostgreSQL**: Enabled in-cluster by default in `values-dev.yaml` (`postgres.enabled: true`, 1-replica Deployment + PVC). Disabled in `values-prod.yaml`, where `config.dbHost` must point to an external managed PostgreSQL instance; Flyway runs migrations and seed scripts on backend startup (the backend waits for Postgres via an init container).
+- **Secrets**: `JWT_SECRET` must be at least 64 bytes (HS512). In production, do not commit credentials in values files — create a Kubernetes `Secret` via an external secrets manager (External Secrets Operator, Sealed Secrets, Vault, etc.) containing `DB_PASSWORD` and `JWT_SECRET`, and set `secret.existingSecret`.
+- **Ingress routing**: `/api/*` routes to the backend (`:8080`) with the `/api` prefix stripped (`rewrite-target: /$2`), and `/*` routes to the frontend (`:3000`). Bare `/user`, `/profile`, and `/articles` paths stay on the frontend.
+
+## 3. Install on a local cluster (dev)
+
+With `ingress-nginx` installed on your cluster:
+
+```bash
+helm install realworld ./helm/realworld -f helm/realworld/values-dev.yaml
+```
+
+Wait for all pods to become ready, then test through the Ingress (using the `realworld.local` Host header):
+
+```bash
+curl -H "Host: realworld.local" http://localhost/api/tags
+curl -H "Host: realworld.local" http://localhost/
+```
+
+## 4. Production deployment
+
+`helm/realworld/values-prod.yaml` disables in-cluster Postgres, omits Flyway seed migrations, enforces PostgreSQL TLS (`dbSslMode: verify-full`), enables the backend HPA (min 2, max 10, 70% CPU), raises resource limits, pins image tags, and enables TLS with `cert-manager` annotations. Tag and push both images to your registry matching `backend.image` and `frontend.image` in `values-prod.yaml` before deploying:
+
+```bash
+helm upgrade --install realworld ./helm/realworld -f helm/realworld/values-prod.yaml \
+  --set config.dbHost=postgres.prod.example.com \
+  --set secret.existingSecret=realworld-prod-secrets
+```
+
 # Try it out with a RealWorld frontend
 
 The entry point address of the backend API is at http://localhost:8080, **not** http://localhost:8080/api as some of the frontend documentation suggests.
