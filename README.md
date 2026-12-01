@@ -68,7 +68,7 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 You'll need Java 11 and a PostgreSQL database, for example:
 
-    docker run -d -p 5432:5432 -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
     ./gradlew bootRun
 
 Flyway creates the schema and loads the seed data on first start; data persists across restarts.
