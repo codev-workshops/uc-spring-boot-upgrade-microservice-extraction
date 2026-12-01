@@ -54,6 +54,7 @@ public class CorrelationIdFilterTest {
     String id = runWithHeader("bad value\r\ninjected", mdc);
     assertNotEquals("bad value\r\ninjected", id);
     assertDoesNotThrow(() -> UUID.fromString(id));
+    assertEquals(id, mdc.get());
   }
 
   @Test
