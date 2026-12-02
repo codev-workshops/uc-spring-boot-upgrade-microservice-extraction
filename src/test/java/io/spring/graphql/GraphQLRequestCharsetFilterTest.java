@@ -28,7 +28,7 @@ public class GraphQLRequestCharsetFilterTest {
 
   @Autowired private MockMvc mvc;
 
-  private final GraphQLRequestCharsetFilter filter = new GraphQLRequestCharsetFilter();
+  private final GraphQLRequestCharsetFilter filter = new GraphQLRequestCharsetFilter("/graphql");
 
   private ServletRequest filter(MockHttpServletRequest request) throws Exception {
     AtomicReference<ServletRequest> seen = new AtomicReference<>();
@@ -70,6 +70,17 @@ public class GraphQLRequestCharsetFilterTest {
       request.setContentType(contentType);
       request.setContent("{}".getBytes(StandardCharsets.UTF_8));
       assertSame(request, filter(request), String.valueOf(contentType));
+    }
+  }
+
+  @Test
+  public void should_not_buffer_requests_outside_the_graphql_endpoint() throws Exception {
+    String[][] cases = {{"POST", "/users"}, {"POST", "/graphiql"}, {"GET", "/graphql"}};
+    for (String[] c : cases) {
+      MockHttpServletRequest request = new MockHttpServletRequest(c[0], c[1]);
+      request.setContentType(LATIN1_GRAPHQL);
+      request.setContent("{ tags }".getBytes(StandardCharsets.ISO_8859_1));
+      assertSame(request, filter(request), c[0] + " " + c[1]);
     }
   }
 
