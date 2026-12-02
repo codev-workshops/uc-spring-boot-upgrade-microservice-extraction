@@ -54,7 +54,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
   @Test
   public void should_map_invalid_authentication_to_unauthenticated_error() {
     DataFetcherExceptionHandlerResult result =
-        handler.onException(params(new InvalidAuthenticationException()));
+        handler.handleException(params(new InvalidAuthenticationException())).join();
 
     Assertions.assertEquals(1, result.getErrors().size());
     GraphQLError error = result.getErrors().get(0);
@@ -67,7 +67,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
   @Test
   public void should_map_constraint_violation_to_bad_request_with_field_errors() {
     DataFetcherExceptionHandlerResult result =
-        handler.onException(params(violationsOf(new Param())));
+        handler.handleException(params(violationsOf(new Param()))).join();
 
     Assertions.assertEquals(1, result.getErrors().size());
     GraphQLError error = result.getErrors().get(0);
@@ -80,7 +80,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
   @Test
   public void should_strip_first_two_path_segments_of_nested_violation() {
     DataFetcherExceptionHandlerResult result =
-        handler.onException(params(violationsOf(new Outer())));
+        handler.handleException(params(violationsOf(new Outer()))).join();
 
     Assertions.assertEquals(
         Collections.singletonList("can't be empty"),
@@ -90,7 +90,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
   @Test
   public void should_delegate_other_exceptions_to_default_handler() {
     DataFetcherExceptionHandlerResult result =
-        handler.onException(params(new IllegalStateException("boom")));
+        handler.handleException(params(new IllegalStateException("boom"))).join();
 
     Assertions.assertEquals(1, result.getErrors().size());
     Assertions.assertTrue(result.getErrors().get(0).getMessage().contains("boom"));

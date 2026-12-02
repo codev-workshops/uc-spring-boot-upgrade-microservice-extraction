@@ -143,7 +143,7 @@ The `helm/realworld/` chart deploys the Spring Boot backend, Next.js frontend, I
 docker build -t realworld-frontend ./frontend
 ```
 
-> **Note (Docker Engine 29+):** Spring Boot 2.6.3's `bootBuildImage` uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:11-jre` image tagged `spring-boot-realworld-example-app:latest`.
+> **Note (Docker Engine 29+):** Spring Boot 2.x's `bootBuildImage` (still true on 2.7.18) uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:11-jre` image tagged `spring-boot-realworld-example-app:latest`.
 
 If deploying to a local `kind` cluster, load both images into the cluster:
 

@@ -34,7 +34,7 @@ public class GraphQLAuthenticationErrorMappingTest {
             .exception(exception)
             .dataFetchingEnvironment(env)
             .build();
-    return handler.onException(parameters);
+    return handler.handleException(parameters).join();
   }
 
   @Test
