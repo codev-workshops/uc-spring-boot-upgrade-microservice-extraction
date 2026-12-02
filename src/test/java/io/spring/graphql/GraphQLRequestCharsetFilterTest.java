@@ -75,13 +75,28 @@ public class GraphQLRequestCharsetFilterTest {
 
   @Test
   public void should_not_buffer_requests_outside_the_graphql_endpoint() throws Exception {
-    String[][] cases = {{"POST", "/users"}, {"POST", "/graphiql"}, {"GET", "/graphql"}};
+    String[][] cases = {{"POST", "/users"}, {"POST", "/graphiql"}, {"PUT", "/graphql-x"}};
     for (String[] c : cases) {
       MockHttpServletRequest request = new MockHttpServletRequest(c[0], c[1]);
       request.setContentType(LATIN1_GRAPHQL);
       request.setContent("{ tags }".getBytes(StandardCharsets.ISO_8859_1));
       assertSame(request, filter(request), c[0] + " " + c[1]);
     }
+  }
+
+  @Test
+  public void should_reencode_any_method_and_servlet_mapped_graphql_endpoint() throws Exception {
+    MockHttpServletRequest put = new MockHttpServletRequest("PUT", "/graphql");
+    put.setContentType(LATIN1_GRAPHQL);
+    put.setContent("{ tags }".getBytes(StandardCharsets.ISO_8859_1));
+    assertEquals("UTF-8", filter(put).getCharacterEncoding());
+
+    MockHttpServletRequest prefixed = new MockHttpServletRequest("POST", "/api/graphql");
+    prefixed.setServletPath("/api");
+    prefixed.setPathInfo("/graphql");
+    prefixed.setContentType(LATIN1_GRAPHQL);
+    prefixed.setContent("{ tags }".getBytes(StandardCharsets.ISO_8859_1));
+    assertEquals("UTF-8", filter(prefixed).getCharacterEncoding());
   }
 
   @Test

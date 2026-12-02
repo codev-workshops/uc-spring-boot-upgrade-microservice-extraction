@@ -60,13 +60,14 @@ Gradle 8 + Spring Boot 2.7.18, still on Java 11 and `javax.*`.
 
 - DGS 5.x `DgsRestController` reads the body as `byte[]` and decodes raw `application/graphql` bodies as
   UTF-8 regardless of the declared charset (4.9.21 took a `String` decoded with the request charset). The new
-  `io.spring.graphql.GraphQLRequestCharsetFilter` re-encodes `application/graphql` POST bodies to the DGS
-  endpoint (`dgs.graphql.path`, default `/graphql`; other routes are never buffered) declared in a non-UTF-8
+  `io.spring.graphql.GraphQLRequestCharsetFilter` re-encodes `application/graphql` bodies sent to the DGS
+  endpoint (`dgs.graphql.path`, default `/graphql`, any method, resolved within the servlet mapping; other
+  routes are never buffered) declared in a non-UTF-8
   charset (e.g. `charset=ISO-8859-1`) to UTF-8 before DGS reads them, so mutations keep storing the
   text the client sent. `GraphQLRequestCharsetFilterTest` covers this (the end-to-end test fails without the filter).
 
 No REST or GraphQL API change (URLs, payloads, status codes) is intended or observed: the 228 tests that
-`main` has (52 classes) pass unchanged apart from the `handleException` call sites, plus 4 new charset tests.
+`main` has (52 classes) pass unchanged apart from the `handleException` call sites, plus 5 new charset tests.
 
 ### Remaining deprecation warnings (cannot be fixed on this phase's versions)
 
@@ -101,7 +102,7 @@ No REST or GraphQL API change (URLs, payloads, status codes) is intended or obse
 
 | Gate | Command | Result |
 |---|---|---|
-| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 232 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.74% (gate 80%) |
+| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 233 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.73% (gate 80%) |
 
 ## phase2
 

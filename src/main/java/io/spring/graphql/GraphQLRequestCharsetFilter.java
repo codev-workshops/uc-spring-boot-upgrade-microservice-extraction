@@ -17,7 +17,6 @@ import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StreamUtils;
@@ -26,7 +25,7 @@ import org.springframework.web.util.UrlPathHelper;
 
 /**
  * DGS 5+ decodes raw {@code application/graphql} bodies as UTF-8 regardless of the declared
- * charset. Re-encode POST bodies to the GraphQL endpoint that are declared in another charset to
+ * charset. Re-encode bodies sent to the GraphQL endpoint that are declared in another charset to
  * UTF-8 so they are read as the client sent them. Other routes are never buffered.
  */
 @Component
@@ -42,10 +41,7 @@ public class GraphQLRequestCharsetFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    if (!HttpMethod.POST.matches(request.getMethod())) {
-      return true;
-    }
-    String path = URL_PATH_HELPER.getPathWithinApplication(request);
+    String path = URL_PATH_HELPER.getLookupPathForRequest(request);
     return !path.equals(graphqlPath) && !path.equals(graphqlPath + "/");
   }
 
