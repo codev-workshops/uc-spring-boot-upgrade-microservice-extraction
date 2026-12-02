@@ -159,3 +159,7 @@ tasks.named('generateJava') {
     // Codegen 5.0.x mapped PageInfo to graphql.relay.PageInfo implicitly; later 5.x releases need it explicit.
     typeMapping = ["PageInfo": "graphql.relay.PageInfo"]
 }
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:deprecation,removal']
+}
