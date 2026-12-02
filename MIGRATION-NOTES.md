@@ -58,8 +58,14 @@ Gradle 8 + Spring Boot 2.7.18, still on Java 11 and `javax.*`.
   removed the `long` constructor. Only `seleniumTest` uses it, and that task is not part of the build.
 - AGENTS.md and README version references are updated to 2.7.18.
 
-No REST or GraphQL API change (URLs, payloads, status codes) is intended or observed: all 228 tests
-(the same 228 in 52 classes as on `main`) pass unchanged apart from the `handleException` call sites.
+- DGS 5.x `DgsRestController` reads the body as `byte[]` and decodes raw `application/graphql` bodies as
+  UTF-8 regardless of the declared charset (4.9.21 took a `String` decoded with the request charset). The new
+  `io.spring.graphql.GraphQLRequestCharsetFilter` re-encodes `application/graphql` bodies declared in a
+  non-UTF-8 charset (e.g. `charset=ISO-8859-1`) to UTF-8 before DGS reads them, so mutations keep storing the
+  text the client sent. `GraphQLRequestCharsetFilterTest` covers this (the end-to-end test fails without the filter).
+
+No REST or GraphQL API change (URLs, payloads, status codes) is intended or observed: the 228 tests that
+`main` has (52 classes) pass unchanged apart from the `handleException` call sites, plus 3 new charset tests.
 
 ### Remaining deprecation warnings (cannot be fixed on this phase's versions)
 
@@ -87,12 +93,14 @@ No REST or GraphQL API change (URLs, payloads, status codes) is intended or obse
   `junit-platform-launcher` only if Gradle stops warning.
 - Postgres pin: Boot 3.2.12 is expected to manage a newer 42.x driver; phase2 can drop `ext['postgresql.version']`
   after confirming the resolved version.
+- Keep `GraphQLRequestCharsetFilter` (move to `jakarta.servlet`) while DGS decodes `application/graphql` as
+  UTF-8 only; `GraphQLRequestCharsetFilterTest` will show whether it is still needed.
 
 ### Gates
 
 | Gate | Command | Result |
 |---|---|---|
-| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 228 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.67% (gate 80%) |
+| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 231 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.67% (gate 80%) |
 
 ## phase2
 
