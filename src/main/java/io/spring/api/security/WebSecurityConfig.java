@@ -1,13 +1,17 @@
 package io.spring.api.security;
 
 import static java.util.Arrays.asList;
+import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,35 +45,47 @@ public class WebSecurityConfig {
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-    http.csrf()
-        .disable()
-        .cors()
-        .and()
-        .exceptionHandling()
-        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-        .and()
-        .sessionManagement()
-        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-        .and()
-        .authorizeRequests()
-        .antMatchers(HttpMethod.OPTIONS)
-        .permitAll()
-        .antMatchers("/graphiql")
-        .permitAll()
-        .antMatchers("/graphql")
-        .permitAll()
-        .antMatchers(HttpMethod.GET, "/articles/feed")
-        .authenticated()
-        .antMatchers(HttpMethod.POST, "/users", "/users/login")
-        .permitAll()
-        .antMatchers(HttpMethod.GET, "/articles/**", "/profiles/**", "/tags")
-        .permitAll()
-        .antMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
-        .permitAll()
-        .antMatchers("/actuator/**")
-        .authenticated()
-        .anyRequest()
-        .authenticated();
+    http.csrf(AbstractHttpConfigurer::disable)
+        .cors(Customizer.withDefaults())
+        .exceptionHandling(
+            exceptions ->
+                exceptions.authenticationEntryPoint(
+                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+        .sessionManagement(
+            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(
+            authorize ->
+                authorize
+                    // Security 6 also authorizes FORWARD/ERROR dispatches (e.g. /graphiql's
+                    // forward to its static page, /error); Security 5 did not.
+                    .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR)
+                    .permitAll()
+                    .requestMatchers(antMatcher(HttpMethod.OPTIONS))
+                    .permitAll()
+                    .requestMatchers(antMatcher("/graphiql"))
+                    .permitAll()
+                    .requestMatchers(antMatcher("/graphql"))
+                    .permitAll()
+                    .requestMatchers(antMatcher(HttpMethod.GET, "/articles/feed"))
+                    .authenticated()
+                    .requestMatchers(
+                        antMatcher(HttpMethod.POST, "/users"),
+                        antMatcher(HttpMethod.POST, "/users/login"))
+                    .permitAll()
+                    .requestMatchers(
+                        antMatcher(HttpMethod.GET, "/articles/**"),
+                        antMatcher(HttpMethod.GET, "/profiles/**"),
+                        antMatcher(HttpMethod.GET, "/tags"))
+                    .permitAll()
+                    .requestMatchers(
+                        antMatcher("/actuator/health"),
+                        antMatcher("/actuator/health/**"),
+                        antMatcher("/actuator/info"))
+                    .permitAll()
+                    .requestMatchers(antMatcher("/actuator/**"))
+                    .authenticated()
+                    .anyRequest()
+                    .authenticated());
 
     http.addFilterBefore(jwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
     http.addFilterBefore(correlationIdFilter, JwtTokenFilter.class);
