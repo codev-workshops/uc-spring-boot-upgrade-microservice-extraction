@@ -257,3 +257,103 @@ Status codes, URLs and success payloads are unchanged; `GraphQLHttpContractTest`
 | build_java17 | `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: BUILD SUCCESSFUL; 244 tests, 0 failures/errors/skipped (236 existing + 6 in `HttpCompatibilityTest` + 2 in `DefaultJwtServiceTest`); spotlessCheck passed; JaCoCo instruction coverage 81.87% (6588/8047; gate and exclusions unchanged) |
 | versions | `... && ./gradlew -q dependencyInsight --dependency spring-boot --configuration runtimeClasspath && ./gradlew --version` | PASS: every `org.springframework.boot` artifact resolves to 3.2.12; Gradle 8.14.3 |
 | no_javax_ee | `grep -rnE 'import (static )?javax\.' src build.gradle \| grep -vE 'javax\.(crypto\|net\|security\|sql\|naming\|xml\|management\|imageio)\.' \|\| true` | PASS: empty output |
+
+## phase3
+
+Deprecation cleanup and final verification. No dependency versions change in this phase.
+
+### What changed
+
+- `build.gradle` enables `-Xlint:deprecation,removal` for every `JavaCompile` task
+  (`tasks.withType(JavaCompile).configureEach { options.compilerArgs += [...] }`), so `compileJava`
+  (including the DGS codegen sources) and `compileTestJava` report every deprecated/for-removal API use.
+- With the flag on, javac reports **zero** deprecation/removal warnings in main, test and generated sources.
+  Phase1 and phase2 had already moved off every deprecated API (Security 6 lambda DSL and
+  `authorizeHttpRequests`, jjwt 0.12 builder/parser API, graphql-java `handleException`, Selenium
+  `WebDriverWait(Duration)`, Mockito 5 without `mockito-inline`, `HttpStatusCode` in
+  `ResponseEntityExceptionHandler`), so no source change was needed. Removing the one remaining suppression
+  (below) makes javac print `warning: [deprecation] setUseTrailingSlashMatch(Boolean) in PathMatchConfigurer
+  has been deprecated`, which confirms the flag is active.
+- No runtime deprecation warnings: the test logs (`build/test-results`) contain no `deprecat` messages, and
+  no property in `application*.properties` is deprecated on Boot 3.2.
+- Gradle prints no deprecation warning that comes from `build.gradle` or `settings.gradle`
+  (`--warning-mode all --stacktrace`).
+- No REST or GraphQL behaviour change in this phase.
+
+### Remaining warnings (with reasons)
+
+| Warning | Source | Why it stays |
+|---|---|---|
+| `@SuppressWarnings("deprecation")` on `WebMvcConfig.configurePathMatch` (`PathMatchConfigurer.setUseTrailingSlashMatch(true)`) | repo source | No non-deprecated replacement on Spring 6.1.15: the only other switch, `PathPatternParser.setMatchOptionalTrailingSeparator`, is deprecated too, and `UrlHandlerFilter` exists only from Spring 6.2 / Boot 3.4. Dropping it would break trailing-slash URLs (`HttpCompatibilityTest`). Replace it with `UrlHandlerFilter` (registered before Spring Security) when moving to Boot 3.4+. |
+| Gradle: `The org.gradle.api.plugins.Convention type has been deprecated` | `com.netflix.dgs.codegen` 6.3.0 plugin internals (`CodegenPlugin.apply(CodegenPlugin.kt:46)`) | Plugin-internal, not the build script. 7.0.3 still emits it; codegen 8.x pairs with DGS 9+/Boot 3.3+, so it is off this version line. |
+| Gradle: Groovy space-assignment (`url mirror`) | VM init script `~/.gradle/init.d/maven-mirror.gradle` written by the repo blueprint | Not in the repo. The blueprint should write `url = mirror`. |
+| javac `Note: ... uses unchecked or unsafe operations` | `GraphQLCustomizeExceptionHandler`, some tests | `-Xlint:unchecked` is not part of this phase's scope (no deprecation/removal involved). |
+
+The pre-existing `@SuppressWarnings("serial")` (`InvalidRequestException`) and the IntelliJ-only
+`@SuppressWarnings("SpringJavaAutowiringInspection")` (`JwtTokenFilter`) do not hide deprecations.
+
+### Final summary of the migration
+
+#### Versions (before the migration -> after phase3)
+
+| Component | Before (`main` pre-phase1) | After |
+|---|---|---|
+| Java | 11 | 17 |
+| Gradle wrapper | 7.4 | 8.14.3 |
+| Spring Boot | 2.6.3 | 3.2.12 |
+| Spring Framework | 5.3.15 | 6.1.15 |
+| Spring Security | 5.6.1 | 6.2.8 |
+| io.spring.dependency-management | 1.0.11.RELEASE | 1.1.7 |
+| DGS framework | 4.9.21 | 8.7.1 |
+| DGS codegen plugin | 5.0.6 | 6.3.0 |
+| graphql-java | 17.3 | 21.5 |
+| MyBatis Spring Boot starter | 2.2.2 | 3.0.3 |
+| jjwt | 0.11.2 | 0.12.6 |
+| Flyway | 8.0.5 | 9.22.3 |
+| PostgreSQL JDBC | 42.3.10 | 42.6.2 |
+| Tomcat | 9.0.56 | 10.1.33 |
+| Hibernate Validator | 6.2.0.Final | 8.0.1.Final |
+| Mockito | 4.0.0 | 5.7.0 |
+| REST Assured (tests) | 4.x | 5.3.2 |
+| Spotless plugin | 6.2.1 | 6.25.0 |
+| JaCoCo | 0.8.7 | 0.8.12 |
+| Selenium (test only, effective) | 3.141.59 | 4.15.0 |
+
+#### Deprecations fixed (all phases)
+
+- `WebSecurityConfigurerAdapter` -> `SecurityFilterChain` bean (phase1); `authorizeRequests`/`antMatchers` ->
+  `authorizeHttpRequests` + `AntPathRequestMatcher.antMatcher(...)`, lambda DSL (phase2).
+- graphql-java `onException` -> `handleException` (phase1).
+- `javax.*` EE packages -> `jakarta.*` (phase2).
+- jjwt 0.11 `setSubject`/`setExpiration`/`parserBuilder`/`parseClaimsJws` -> 0.12 `subject`/`expiration`/
+  `parser().verifyWith(...).parseSignedClaims(...)` (phase2).
+- Selenium `WebDriverWait(driver, long)` -> `WebDriverWait(driver, Duration)` (phase1).
+- `mockito-inline` dropped (inline mock maker is the Mockito 5 default) (phase2).
+- `ResponseEntityExceptionHandler.handleMethodArgumentNotValid(..., HttpStatus, ...)` -> `HttpStatusCode` (phase2).
+- Gradle: top-level `sourceCompatibility` -> `java { }` block, explicit `junit-platform-launcher`, Spotless
+  target excludes `build/**` (phase1); codegen 6.3.0 and the Boot 3.2 Gradle plugin removed the `Task.project` execution-time and
+  Boot 2.7 `LenientConfiguration.getFiles()` warnings (phase2).
+
+#### Forced behaviour changes
+
+Only the GraphQL HTTP edge cases documented in `## phase1` (DGS 5: 415 for `text/plain`/missing
+Content-Type, 400 for an empty query) and `## phase2` (DGS 8 / graphql-java 21: empty 415 body,
+`locations` differences, `operationName` coercion, Jackson parse-error wording). REST URLs, payloads and
+status codes are unchanged (`HttpCompatibilityTest`, `GraphQLHttpContractTest`).
+
+#### Hand-offs
+
+- The repo blueprint still defaults to JDK 11 and writes the init script with `url mirror`; it should default
+  to JDK 17 and use `url = mirror`.
+- Boot 3.2 is out of OSS support (Security 6.2.8 has known CVEs); a follow-up should plan Boot 3.4+, replacing
+  `setUseTrailingSlashMatch` with `UrlHandlerFilter`, moving codegen to 8.x with DGS 9+, and adding signup
+  password-length validation for Security 6.3+ BCrypt (72-byte limit).
+
+### Gates
+
+| Gate | Command | Result |
+|---|---|---|
+| build_java17 | `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: BUILD SUCCESSFUL; 244 tests, 0 failures/errors/skipped; spotlessCheck passed; JaCoCo instruction coverage 81.87% (6588/8047; gate 80%, exclusions unchanged); Java 17 |
+| versions | `... && ./gradlew -q dependencyInsight --dependency spring-boot --configuration runtimeClasspath && ./gradlew --version` | PASS: every `org.springframework.boot` artifact resolves to 3.2.12; Gradle 8.14.3 |
+| no_javax_ee | `grep -rnE 'import (static )?javax\.' src build.gradle \| grep -vE 'javax\.(crypto\|net\|security\|sql\|naming\|xml\|management\|imageio)\.' \|\| true` | PASS: empty output |
+| deprecations | `... && ./gradlew clean compileJava compileTestJava --warning-mode all --rerun-tasks` | PASS: exit 0; 0 javac deprecation/removal warnings (generated DGS sources included); the only Gradle deprecations are the codegen 6.3.0 `Convention` warning and the VM init-script warnings listed above |
