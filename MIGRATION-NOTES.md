@@ -266,7 +266,8 @@ Deprecation cleanup and final verification. No dependency versions change in thi
 
 - `build.gradle` enables `-Xlint:deprecation,removal` for every `JavaCompile` task
   (`tasks.withType(JavaCompile).configureEach { options.compilerArgs += [...] }`), so `compileJava`
-  (including the DGS codegen sources) and `compileTestJava` report every deprecated/for-removal API use.
+  (including the DGS codegen sources) and `compileTestJava` report deprecated/for-removal API use, except
+  the one documented `@SuppressWarnings("deprecation")` in `WebMvcConfig` (see "Remaining warnings").
 - With the flag on, javac reports **zero** deprecation/removal warnings in main, test and generated sources.
   Phase1 and phase2 had already moved off every deprecated API (Security 6 lambda DSL and
   `authorizeHttpRequests`, jjwt 0.12 builder/parser API, graphql-java `handleException`, Selenium
@@ -284,7 +285,7 @@ Deprecation cleanup and final verification. No dependency versions change in thi
 
 | Warning | Source | Why it stays |
 |---|---|---|
-| `@SuppressWarnings("deprecation")` on `WebMvcConfig.configurePathMatch` (`PathMatchConfigurer.setUseTrailingSlashMatch(true)`) | repo source | No non-deprecated replacement on Spring 6.1.15: the only other switch, `PathPatternParser.setMatchOptionalTrailingSeparator`, is deprecated too, and `UrlHandlerFilter` exists only from Spring 6.2 / Boot 3.4. Dropping it would break trailing-slash URLs (`HttpCompatibilityTest`). Replace it with `UrlHandlerFilter` (registered before Spring Security) when moving to Boot 3.4+. |
+| `@SuppressWarnings("deprecation")` on `WebMvcConfig.configurePathMatch` (`PathMatchConfigurer.setUseTrailingSlashMatch(true)`) | repo source | No non-deprecated replacement on Spring 6.1.15: the only other switch, `PathPatternParser.setMatchOptionalTrailingSeparator`, is deprecated too, and `UrlHandlerFilter` exists only from Spring 6.2 / Boot 3.4. Dropping it would break trailing-slash URLs (`HttpCompatibilityTest`). Replace it with `UrlHandlerFilter` when moving to Boot 3.4+, but keep the access-rule contract: a filter that rewrites `/tags/` -> `/tags` before Spring Security makes anonymous `GET /tags/` match the public `/tags` rule (200 instead of the 401 that `HttpCompatibilityTest.accessRulesUseExactPaths` pins). Register it after the security filter chain (or add matching security rules) and re-run `HttpCompatibilityTest`. This supersedes the "before Spring Security" hint in `## phase2`. |
 | Gradle: `The org.gradle.api.plugins.Convention type has been deprecated` | `com.netflix.dgs.codegen` 6.3.0 plugin internals (`CodegenPlugin.apply(CodegenPlugin.kt:46)`) | Plugin-internal, not the build script. 7.0.3 still emits it; codegen 8.x pairs with DGS 9+/Boot 3.3+, so it is off this version line. |
 | Gradle: Groovy space-assignment (`url mirror`) | VM init script `~/.gradle/init.d/maven-mirror.gradle` written by the repo blueprint | Not in the repo. The blueprint should write `url = mirror`. |
 | javac `Note: ... uses unchecked or unsafe operations` | `GraphQLCustomizeExceptionHandler`, some tests | `-Xlint:unchecked` is not part of this phase's scope (no deprecation/removal involved). |
@@ -346,7 +347,7 @@ status codes are unchanged (`HttpCompatibilityTest`, `GraphQLHttpContractTest`).
 - The repo blueprint still defaults to JDK 11 and writes the init script with `url mirror`; it should default
   to JDK 17 and use `url = mirror`.
 - Boot 3.2 is out of OSS support (Security 6.2.8 has known CVEs); a follow-up should plan Boot 3.4+, replacing
-  `setUseTrailingSlashMatch` with `UrlHandlerFilter`, moving codegen to 8.x with DGS 9+, and adding signup
+  `setUseTrailingSlashMatch` with `UrlHandlerFilter` (after Spring Security, see above), moving codegen to 8.x with DGS 9+, and adding signup
   password-length validation for Security 6.3+ BCrypt (72-byte limit).
 
 ### Gates
