@@ -101,7 +101,7 @@ No REST or GraphQL API change (URLs, payloads, status codes) is intended or obse
 
 | Gate | Command | Result |
 |---|---|---|
-| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 232 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.67% (gate 80%) |
+| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 232 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.74% (gate 80%) |
 
 ## phase2
 
