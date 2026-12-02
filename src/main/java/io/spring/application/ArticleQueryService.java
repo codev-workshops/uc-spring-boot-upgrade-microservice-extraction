@@ -123,7 +123,15 @@ public class ArticleQueryService {
   }
 
   public ArticleDataList findBookmarkedArticles(User user, Page page) {
-    throw new UnsupportedOperationException("findBookmarkedArticles is not implemented yet");
+    List<String> articleIds = articleReadService.findBookmarkedArticleIds(user.getId(), page);
+    if (articleIds.size() == 0) {
+      return new ArticleDataList(new ArrayList<>(), 0);
+    } else {
+      List<ArticleData> articles = articleReadService.findArticles(articleIds);
+      fillExtraInfo(articles, user);
+      int count = articleReadService.countBookmarkedArticles(user.getId());
+      return new ArticleDataList(articles, count);
+    }
   }
 
   private void fillExtraInfo(List<ArticleData> articles, User currentUser) {

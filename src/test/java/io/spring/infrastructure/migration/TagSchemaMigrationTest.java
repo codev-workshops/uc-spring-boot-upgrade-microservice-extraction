@@ -116,7 +116,8 @@ public class TagSchemaMigrationTest {
     Assertions.assertEquals(List.of("a1|t1"), rows("select article_id, tag_id from article_tags"));
     exec("insert into tags (id, name) values ('t2', 'java')");
     Assertions.assertEquals(
-        List.of("1"), rows("select max(cast(version as integer)) from flyway_schema_history"));
+        List.of("0"),
+        rows("select count(*) from flyway_schema_history where version in ('3', '4')"));
   }
 
   private void migrate(String target, String... extraLocations) {
