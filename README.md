@@ -66,7 +66,7 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 ## Backend (Spring Boot)
 
-You'll need Java 11 and a PostgreSQL database, for example:
+You'll need Java 17 and a PostgreSQL database, for example:
 
     docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
     ./gradlew bootRun
@@ -136,14 +136,14 @@ The `helm/realworld/` chart deploys the Spring Boot backend, Next.js frontend, I
 ## 1. Build both container images
 
 ```bash
-# Backend image (Spring Boot Cloud Native Buildpacks; requires Java 11)
+# Backend image (Spring Boot Cloud Native Buildpacks; requires Java 17)
 ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
 
 # Frontend image (leave NEXT_PUBLIC_API_URL unset so one image works across environments)
 docker build -t realworld-frontend ./frontend
 ```
 
-> **Note (Docker Engine 29+):** Spring Boot 2.x's `bootBuildImage` (still true on 2.7.18) uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:11-jre` image tagged `spring-boot-realworld-example-app:latest`.
+> **Note (Docker Engine 29+):** `bootBuildImage` (still true on Spring Boot 3.2.12) uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:17-jre` image tagged `spring-boot-realworld-example-app:latest`.
 
 If deploying to a local `kind` cluster, load both images into the cluster:
 

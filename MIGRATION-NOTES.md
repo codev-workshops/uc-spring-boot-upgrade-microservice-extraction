@@ -131,4 +131,129 @@ apart from the `handleException` call sites, plus 5 charset-filter tests and 3 H
 
 ## phase2
 
-(pending)
+Java 17 + Spring Boot 3.2.12, `javax.*` -> `jakarta.*`.
+
+### Versions (old -> new)
+
+| Component | Old (phase1) | New |
+|---|---|---|
+| Java (`sourceCompatibility`/`targetCompatibility`, `.java-version`) | 11 | 17 |
+| Spring Boot (plugin + BOM) | 2.7.18 | 3.2.12 |
+| Spring Framework | 5.3.31 | 6.1.15 |
+| Spring Security | 5.7.11 | 6.2.8 |
+| DGS framework (`graphql-dgs-platform-dependencies` BOM, imported via `dependencyManagement`) | 5.5.5 | 8.7.1 |
+| DGS codegen Gradle plugin | 5.12.4 | 6.3.0 |
+| graphql-java | 19.5 (`ext` pin) | 21.5 (DGS 8.7.1 BOM; `ext['graphql-java.version']` removed) |
+| Kotlin stdlib (DGS runtime dep) | 1.7.20 (`ext` pin) | 1.9.25 (Boot-managed; `ext['kotlin.version']` removed) |
+| mybatis-spring-boot-starter (+ `-test`) | 2.3.2 | 3.0.3 (MyBatis 3.5.14, mybatis-spring 3.0.3) |
+| jjwt (api/impl/jackson) | 0.11.2 | 0.12.6 |
+| Flyway | 8.5.13 | 9.22.3 (Boot-managed; PostgreSQL and SQLite still in `flyway-core`) |
+| PostgreSQL JDBC | 42.3.10 (`ext` pin) | 42.6.2 (Boot-managed; pin removed) |
+| Tomcat | 9.0.83 | 10.1.33 |
+| Hibernate Validator | 6.2.5.Final | 8.0.1.Final |
+| Micrometer | 1.9.x | 1.12.13 |
+| logstash-logback-encoder | 7.2 | 7.4 (Logback 1.4.14) |
+| REST Assured (tests) | 4.5.1 | 5.3.2 (Boot-managed; 4.x `spring-mock-mvc` is `javax.servlet`) |
+| Mockito | 4.5.1 + `mockito-inline` | 5.7.0 (inline mock maker is the default; `mockito-inline` dropped) |
+| Selenium (test only) | 4.15.0 (`ext` pin) | 4.15.0 (pin kept; Boot 3.2 manages 4.14.x) |
+| Lombok | 1.18.30 | 1.18.36 (Boot-managed) |
+| sqlite-jdbc (tests) | 3.36.0.3 | 3.36.0.3 |
+| Gradle wrapper | 8.14.3 | 8.14.3 |
+
+### What changed
+
+- Every `javax.servlet`, `javax.validation` and `javax.annotation` import is now `jakarta.*`; only JDK
+  packages (`javax.crypto`) remain.
+- `WebSecurityConfig` uses the Security 6 lambda DSL and `authorizeHttpRequests`. The access rules are the
+  same list in the same order, written as explicit `AntPathRequestMatcher.antMatcher(...)` matchers so the
+  path semantics stay those of Security 5's `antMatchers` (e.g. anonymous `GET /tags/` is still 401,
+  `GET /articles/` still 200). `DispatcherType.FORWARD` and `ERROR` are permitted: Security 6 authorizes every
+  dispatch, which otherwise made `/graphiql` (forwards to its static page) and Boot's `/error` page 401.
+- Trailing-slash matching: Spring 6 no longer maps `/articles/` to `/articles`. `io.spring.WebMvcConfig` turns
+  `PathMatchConfigurer.setUseTrailingSlashMatch(true)` back on (deprecated in Spring 6.0 but still supported
+  in 6.1; `UrlHandlerFilter` only exists from Spring 6.2 / Boot 3.4).
+- `CustomizeExceptionHandler`: `handleMethodArgumentNotValid` takes `HttpStatusCode`. Spring 6's
+  `ResponseEntityExceptionHandler` fills the body of the framework exceptions it handles (malformed JSON,
+  415, 405, type mismatch, ...) with an RFC 7807 `ProblemDetail`; `createResponseEntity` drops it so those
+  responses keep Spring 5's empty body. Spring 6.1 also raises `NoResourceFoundException` for unmapped paths;
+  `handleNoResourceFoundException` hands it back to the container (`sendError(404)`) so Boot's error JSON
+  (`timestamp/status/error/path`) is rendered as before.
+- `DefaultJwtService` uses the jjwt 0.12 API (`Keys.hmacShaKeyFor`, `subject`/`expiration`,
+  `Jwts.parser().verifyWith(...).parseSignedClaims(...)`, `getPayload()`). As with 0.11's `signWith(key)`, the
+  HMAC algorithm follows the key length (the default 86-byte secret -> HS512). `DefaultJwtServiceTest` checks
+  that tokens signed by the jjwt 0.11.2 service (default secret and a 60-byte secret) are still accepted.
+- `build.gradle`: Java 17; the DGS BOM is imported through `dependencyManagement { imports { mavenBom ... } }`
+  because codegen 6.3.0's `graphql-dgs-codegen-shared-core` requests the DGS 5.5.1 platform; the
+  graphql-java, Kotlin and PostgreSQL `ext` pins are gone (the resolved versions above are newer).
+- `GraphQLRequestCharsetFilter` (now `jakarta.servlet`) is still needed: DGS 8.7.1 still decodes
+  `application/graphql` bodies as UTF-8 only (`GraphQLRequestCharsetFilterTest.storesLatin1GraphQLMutationTextUnchanged`
+  fails without the filter). `com.netflix.graphql.dgs.webmvc.autoconfigure.DgsWebMvcConfigurationProperties`
+  has the same name/package in DGS 8.7.1.
+- New `HttpCompatibilityTest` (real server, random port) pins the behaviour above: trailing slash, exact-path
+  access rules, empty framework error bodies, Boot 404 error JSON, `/graphiql` 200, actuator security, and
+  signup/login with a 100-byte password. It passes unchanged on `main` (Boot 2.7.18 / JDK 11) and here.
+- New `lombok.config` sets `lombok.addLombokGeneratedAnnotation = false`. Lombok 1.18.36 (managed by Boot 3.2)
+  marks the code it generates with `@lombok.Generated`, which JaCoCo silently drops from the 80% gate
+  (coverage would read 97.6% because Lombok getters/equals/hashCode stop being counted). The config keeps the
+  gate measuring the same classes as on `main`.
+- README (Java 17, `bootBuildImage` note, `eclipse-temurin:17-jre` fallback), AGENTS.md (3.2.12 / Java 17)
+  and `.java-version` (17) are updated. The Helm chart references no Java image (the backend image is built
+  by the user), so it is unchanged.
+
+### Boot 3 regressions checked
+
+Compared with a real-server probe of ~50 requests on `main` and on this branch:
+
+| Area | Result |
+|---|---|
+| `/graphiql` (FORWARD) and `/error` (ERROR dispatch) | 200 / unchanged (dispatcher types permitted) |
+| Trailing slash (`/articles/`, `/user/`, `/tags/` authenticated) | 200, unchanged (`WebMvcConfig`) |
+| Framework 400/405/415 bodies | empty, unchanged (`createResponseEntity`) |
+| Unknown path (authenticated) | 404 with Boot error JSON, unchanged |
+| BCrypt > 72 bytes | unchanged: Security 6.2.8 does not reject long passwords (the check came in 6.3); signup/login with 100 bytes still work |
+| Actuator `health`/`info` anonymous, `metrics`/`prometheus` authenticated | unchanged; `/actuator/prometheus` serves metrics on PostgreSQL |
+| JSON logging + `correlationId` MDC (`CorrelationIdFilter`, LogstashEncoder) | unchanged; correlation IDs logged and `X-Correlation-Id` returned |
+| PostgreSQL 15 runtime (Flyway 9.22.3, seeds, REST + GraphQL mutation) | works (manual run of the boot jar) |
+
+### Forced changes (documented, not restorable without patching DGS / graphql-java)
+
+| Request | phase1 (DGS 5.5.5) | phase2 (DGS 8.7.1) |
+|---|---|---|
+| `POST /graphql` with `text/plain` or no Content-Type (and `GET /graphql` without a query) | 415, body `Unsupported media type.` (`application/json`) | 415, empty body (DGS 8 throws `HttpMediaTypeNotSupportedException`, rendered by `CustomizeExceptionHandler`) |
+| GraphQL errors without a source location (e.g. empty query) | `"locations":[]` | `locations` omitted (graphql-java 21) |
+| GraphQL field errors | `"locations":[]` | `"locations":[{"line":1,"column":3}]` (graphql-java 21 fills them) |
+| `operationName` that is a number, boolean or object | 400, `Invalid GraphQL request - operationName must be a String` | 400 either way: numbers/booleans are coerced to text and fail as `Unknown operation named '123'` (GraphQL `ValidationError` JSON); an object fails as `Invalid query - No content to map to input.` |
+| Invalid JSON body to `/graphql` | 400, Jackson message mentions `(byte[])` | 400, message mentions `(org.apache.catalina.connector.CoyoteInputStream)` |
+
+Status codes, URLs and success payloads are unchanged; `GraphQLHttpContractTest` passes unmodified.
+
+### Remaining deprecation warnings
+
+- `org.gradle.api.plugins.Convention`: still emitted by DGS codegen 6.3.0 (the last 6.x); fixed by codegen
+  7+/8.x, which pairs with DGS 9+/Boot 3.3+.
+- `setUseTrailingSlashMatch` is deprecated (suppressed in `WebMvcConfig`); on Boot 3.4+/Spring 6.2 replace it
+  with a `UrlHandlerFilter` registered before Spring Security.
+- Groovy space-assignment warnings come from the VM's `~/.gradle/init.d/maven-mirror.gradle`, not the repo.
+
+### Gotchas / hand-offs to later phases
+
+- The repo blueprint still installs/defaults to JDK 11 (`JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64` in its
+  `java` knowledge). From this phase on the build needs JDK 17: export
+  `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PATH=$JAVA_HOME/bin:$PATH` before every Gradle run, and the
+  blueprint should make JDK 17 the default.
+- `./gradlew bootBuildImage` still fails on Docker 29 with Boot 3.2.12 (`/v1.24/images/create` -> 400); use the
+  bootJar + `eclipse-temurin:17-jre` fallback in README.
+- Spring Boot 3.2 is out of OSS support; Security 6.2.8 and other 3.2.12-managed versions carry known CVEs
+  (e.g. CVE-2025-22228 is fixed only in 6.3.8+/6.4.4+). Any CVE phase should plan Boot 3.4+.
+- Before adopting Security 6.3+: BCrypt then rejects passwords > 72 bytes, so signup needs a length
+  validation (or the `HttpCompatibilityTest` 100-byte password case must be revisited as a documented change).
+- Keep the explicit `antMatcher(...)` security matchers unless the trailing-slash/`MvcRequestMatcher` semantics
+  are re-verified with `HttpCompatibilityTest`.
+
+### Gates
+
+| Gate | Command | Result |
+|---|---|---|
+| build_java17 | `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: BUILD SUCCESSFUL; 244 tests, 0 failures/errors/skipped (236 existing + 6 in `HttpCompatibilityTest` + 2 in `DefaultJwtServiceTest`); spotlessCheck passed; JaCoCo instruction coverage 81.87% (6588/8047; gate and exclusions unchanged) |
+| versions | `... && ./gradlew -q dependencyInsight --dependency spring-boot --configuration runtimeClasspath && ./gradlew --version` | PASS: every `org.springframework.boot` artifact resolves to 3.2.12; Gradle 8.14.3 |
+| no_javax_ee | `grep -rnE 'import (static )?javax\.' src build.gradle \| grep -vE 'javax\.(crypto\|net\|security\|sql\|naming\|xml\|management\|imageio)\.' \|\| true` | PASS: empty output |

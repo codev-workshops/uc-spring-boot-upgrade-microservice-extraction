@@ -1,16 +1,16 @@
 plugins {
-    id 'org.springframework.boot' version '2.7.18'
+    id 'org.springframework.boot' version '3.2.12'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'java'
-    id "com.netflix.dgs.codegen" version "5.12.4"
+    id "com.netflix.dgs.codegen" version "6.3.0"
     id "com.diffplug.spotless" version "6.25.0"
     id 'jacoco'
 }
 
 version = '0.0.1-SNAPSHOT'
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 spotless {
@@ -69,13 +69,16 @@ repositories {
     mavenCentral()
 }
 
-// Boot 2.7.18 manages 42.3.8; 42.3.10 fixes CVE-2022-21724, CVE-2022-31197 and CVE-2024-1597.
-ext['postgresql.version'] = '42.3.10'
-// Boot 2.7 manages Selenium 4.1.x, which would downgrade selenium-java 4.15.0's transitive modules.
+// Boot 3.2 manages Selenium 4.14.x, which would downgrade selenium-java 4.15.0's transitive modules.
 ext['selenium.version'] = '4.15.0'
-// DGS 5.5.x (the Boot 2.7 line) requires graphql-java 19.x and is built with Kotlin 1.7; Boot 2.7 manages 18.x / 1.6.x.
-ext['graphql-java.version'] = '19.5'
-ext['kotlin.version'] = '1.7.20'
+
+// graphql-dgs-codegen-shared-core (added by the codegen plugin) brings its own DGS platform; keep every
+// DGS module (and the graphql-java version it is built against) on the 8.7.1 starter's line.
+dependencyManagement {
+    imports {
+        mavenBom 'com.netflix.graphql.dgs:graphql-dgs-platform-dependencies:8.7.1'
+    }
+}
 
 configurations {
     compileOnly {
@@ -90,30 +93,28 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
-    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:2.3.2'
-    implementation platform('com.netflix.graphql.dgs:graphql-dgs-platform-dependencies:5.5.5')
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
     implementation 'com.netflix.graphql.dgs:graphql-dgs-spring-boot-starter'
     implementation 'org.flywaydb:flyway-core'
     implementation 'io.micrometer:micrometer-core'
-    implementation 'io.jsonwebtoken:jjwt-api:0.11.2'
-    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.2',
-                'io.jsonwebtoken:jjwt-jackson:0.11.2'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6',
+                'io.jsonwebtoken:jjwt-jackson:0.12.6'
     implementation 'joda-time:joda-time:2.10.13'
     runtimeOnly 'org.postgresql:postgresql'
-    implementation 'net.logstash.logback:logstash-logback-encoder:7.2'
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
-    testImplementation 'io.rest-assured:rest-assured:4.5.1'
-    testImplementation 'io.rest-assured:json-path:4.5.1'
-    testImplementation 'io.rest-assured:xml-path:4.5.1'
-    testImplementation 'io.rest-assured:spring-mock-mvc:4.5.1'
+    testImplementation 'io.rest-assured:rest-assured'
+    testImplementation 'io.rest-assured:json-path'
+    testImplementation 'io.rest-assured:xml-path'
+    testImplementation 'io.rest-assured:spring-mock-mvc'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:2.3.2'
-    testImplementation 'org.mockito:mockito-inline'
+    testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:3.0.3'
     testImplementation 'org.xerial:sqlite-jdbc:3.36.0.3'
     
     // Selenium E2E testing

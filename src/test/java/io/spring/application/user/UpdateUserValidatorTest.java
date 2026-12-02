@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import jakarta.validation.ConstraintValidatorContext;
 import java.util.Optional;
-import javax.validation.ConstraintValidatorContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
