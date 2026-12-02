@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import lombok.AllArgsConstructor;
@@ -124,13 +125,18 @@ public class ArticleQueryService {
 
   public ArticleDataList findBookmarkedArticles(User user, Page page) {
     List<String> articleIds = articleReadService.findBookmarkedArticleIds(user.getId(), page);
+    int count = articleReadService.countBookmarkedArticles(user.getId());
     if (articleIds.size() == 0) {
-      return new ArticleDataList(new ArrayList<>(), 0);
+      return new ArticleDataList(new ArrayList<>(), count);
     } else {
       List<ArticleData> articles = articleReadService.findArticles(articleIds);
-      fillExtraInfo(articles, user);
-      int count = articleReadService.countBookmarkedArticles(user.getId());
-      return new ArticleDataList(articles, count);
+      // findArticles sorts by article creation time; restore the bookmark-time order
+      Map<String, ArticleData> articleById = new HashMap<>();
+      articles.forEach(articleData -> articleById.put(articleData.getId(), articleData));
+      List<ArticleData> orderedArticles =
+          articleIds.stream().map(articleById::get).filter(Objects::nonNull).collect(toList());
+      fillExtraInfo(orderedArticles, user);
+      return new ArticleDataList(orderedArticles, count);
     }
   }
 

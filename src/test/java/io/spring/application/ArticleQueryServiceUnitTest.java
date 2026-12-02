@@ -259,6 +259,36 @@ public class ArticleQueryServiceUnitTest {
     verify(articleReadService, never()).findArticles(anyList());
   }
 
+  @Test
+  public void should_return_bookmarked_articles_in_bookmark_order() {
+    Page page = new Page(0, 10);
+    when(articleReadService.findBookmarkedArticleIds(eq(user.getId()), eq(page)))
+        .thenReturn(new ArrayList<>(Arrays.asList("a2", "a1")));
+    when(articleReadService.countBookmarkedArticles(eq(user.getId()))).thenReturn(2);
+    when(articleReadService.findArticles(eq(Arrays.asList("a2", "a1"))))
+        .thenReturn(new ArrayList<>(Arrays.asList(article("a1", "x"), article("a2", "x"))));
+    stubFavoriteCounts(Collections.emptyMap());
+
+    ArticleDataList list = articleQueryService.findBookmarkedArticles(user, page);
+
+    Assertions.assertEquals(Arrays.asList("a2", "a1"), ids(list.getArticleDatas()));
+    Assertions.assertEquals(2, list.getCount());
+  }
+
+  @Test
+  public void should_keep_bookmark_count_when_page_is_empty() {
+    Page page = new Page(100, 10);
+    when(articleReadService.findBookmarkedArticleIds(eq(user.getId()), eq(page)))
+        .thenReturn(new ArrayList<>());
+    when(articleReadService.countBookmarkedArticles(eq(user.getId()))).thenReturn(3);
+
+    ArticleDataList list = articleQueryService.findBookmarkedArticles(user, page);
+
+    Assertions.assertTrue(list.getArticleDatas().isEmpty());
+    Assertions.assertEquals(3, list.getCount());
+    verify(articleReadService, never()).findArticles(anyList());
+  }
+
   private void stubFavoriteCounts(Map<String, Integer> counts) {
     when(articleFavoritesReadService.articlesFavoriteCount(anyList()))
         .thenAnswer(
