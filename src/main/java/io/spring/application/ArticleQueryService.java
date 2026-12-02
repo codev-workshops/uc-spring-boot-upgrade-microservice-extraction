@@ -122,6 +122,10 @@ public class ArticleQueryService {
     }
   }
 
+  public ArticleDataList findBookmarkedArticles(User user, Page page) {
+    throw new UnsupportedOperationException("findBookmarkedArticles is not implemented yet");
+  }
+
   private void fillExtraInfo(List<ArticleData> articles, User currentUser) {
     setFavoriteCount(articles);
     if (currentUser != null) {
