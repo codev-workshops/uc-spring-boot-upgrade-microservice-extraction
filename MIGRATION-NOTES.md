@@ -32,7 +32,6 @@ Gradle 8 + Spring Boot 2.7.18, still on Java 11 and `javax.*`.
 | Mockito (`mockito-inline` now Boot-managed) | 4.0.0 | 4.5.1 |
 | PostgreSQL JDBC | 42.3.10 (pin) | 42.3.10 (pin kept; Boot 2.7.18 manages 42.3.8) |
 | Selenium (effective, test only) | 3.141.59 (Boot 2.6 downgraded the declared 4.15.0) | 4.15.0 (`ext['selenium.version']`) |
-| Lombok | 1.18.30 | 1.18.36 (Boot-managed) |
 | sqlite-jdbc (tests) | 3.36.0.3 | 3.36.0.3 |
 | jjwt | 0.11.2 | 0.11.2 |
 
@@ -181,7 +180,8 @@ Java 17 + Spring Boot 3.2.12, `javax.*` -> `jakarta.*`.
   (`timestamp/status/error/path`) is rendered as before.
 - `DefaultJwtService` uses the jjwt 0.12 API (`Keys.hmacShaKeyFor`, `subject`/`expiration`,
   `Jwts.parser().verifyWith(...).parseSignedClaims(...)`, `getPayload()`). As with 0.11's `signWith(key)`, the
-  HMAC algorithm follows the key length (the default 86-byte secret -> HS512).
+  HMAC algorithm follows the key length (the default 86-byte secret -> HS512). `DefaultJwtServiceTest` checks
+  that tokens signed by the jjwt 0.11.2 service (default secret and a 60-byte secret) are still accepted.
 - `build.gradle`: Java 17; the DGS BOM is imported through `dependencyManagement { imports { mavenBom ... } }`
   because codegen 6.3.0's `graphql-dgs-codegen-shared-core` requests the DGS 5.5.1 platform; the
   graphql-java, Kotlin and PostgreSQL `ext` pins are gone (the resolved versions above are newer).
@@ -222,6 +222,7 @@ Compared with a real-server probe of ~50 requests on `main` and on this branch:
 | `POST /graphql` with `text/plain` or no Content-Type (and `GET /graphql` without a query) | 415, body `Unsupported media type.` (`application/json`) | 415, empty body (DGS 8 throws `HttpMediaTypeNotSupportedException`, rendered by `CustomizeExceptionHandler`) |
 | GraphQL errors without a source location (e.g. empty query) | `"locations":[]` | `locations` omitted (graphql-java 21) |
 | GraphQL field errors | `"locations":[]` | `"locations":[{"line":1,"column":3}]` (graphql-java 21 fills them) |
+| `operationName` that is a number, boolean or object | 400, `Invalid GraphQL request - operationName must be a String` | 400 either way: numbers/booleans are coerced to text and fail as `Unknown operation named '123'` (GraphQL `ValidationError` JSON); an object fails as `Invalid query - No content to map to input.` |
 | Invalid JSON body to `/graphql` | 400, Jackson message mentions `(byte[])` | 400, message mentions `(org.apache.catalina.connector.CoyoteInputStream)` |
 
 Status codes, URLs and success payloads are unchanged; `GraphQLHttpContractTest` passes unmodified.
@@ -253,6 +254,6 @@ Status codes, URLs and success payloads are unchanged; `GraphQLHttpContractTest`
 
 | Gate | Command | Result |
 |---|---|---|
-| build_java17 | `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: BUILD SUCCESSFUL; 242 tests, 0 failures/errors/skipped (236 existing + 6 in `HttpCompatibilityTest`); spotlessCheck passed; JaCoCo instruction coverage 81.87% (6588/8047; gate and exclusions unchanged) |
+| build_java17 | `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: BUILD SUCCESSFUL; 244 tests, 0 failures/errors/skipped (236 existing + 6 in `HttpCompatibilityTest` + 2 in `DefaultJwtServiceTest`); spotlessCheck passed; JaCoCo instruction coverage 81.87% (6588/8047; gate and exclusions unchanged) |
 | versions | `... && ./gradlew -q dependencyInsight --dependency spring-boot --configuration runtimeClasspath && ./gradlew --version` | PASS: every `org.springframework.boot` artifact resolves to 3.2.12; Gradle 8.14.3 |
 | no_javax_ee | `grep -rnE 'import (static )?javax\.' src build.gradle \| grep -vE 'javax\.(crypto\|net\|security\|sql\|naming\|xml\|management\|imageio)\.' \|\| true` | PASS: empty output |
