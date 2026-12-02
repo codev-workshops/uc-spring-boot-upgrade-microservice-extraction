@@ -1,5 +1,6 @@
 package io.spring.graphql;
 
+import com.netflix.graphql.dgs.webmvc.autoconfigure.DgsWebMvcConfigurationProperties;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -15,7 +16,8 @@ import javax.servlet.ServletInputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -35,8 +37,14 @@ public class GraphQLRequestCharsetFilter extends OncePerRequestFilter {
 
   private final String graphqlPath;
 
-  public GraphQLRequestCharsetFilter(@Value("${dgs.graphql.path:/graphql}") String graphqlPath) {
-    this.graphqlPath = graphqlPath;
+  @Autowired
+  public GraphQLRequestCharsetFilter(
+      ObjectProvider<DgsWebMvcConfigurationProperties> dgsProperties) {
+    this(dgsProperties.getIfAvailable(DgsWebMvcConfigurationProperties::new));
+  }
+
+  GraphQLRequestCharsetFilter(DgsWebMvcConfigurationProperties dgsProperties) {
+    this.graphqlPath = dgsProperties.getPath();
   }
 
   @Override

@@ -66,8 +66,30 @@ Gradle 8 + Spring Boot 2.7.18, still on Java 11 and `javax.*`.
   charset (e.g. `charset=ISO-8859-1`) to UTF-8 before DGS reads them, so mutations keep storing the
   text the client sent. `GraphQLRequestCharsetFilterTest` covers this (the end-to-end test fails without the filter).
 
-No REST or GraphQL API change (URLs, payloads, status codes) is intended or observed: the 228 tests that
-`main` has (52 classes) pass unchanged apart from the `handleException` call sites, plus 5 new charset tests.
+- The Gradle wrapper was regenerated with `./gradlew wrapper --gradle-version 8.14.3` (run twice), so
+  `gradle-wrapper.jar` (sha256 `7d3a4ac4...6172`, matching services.gradle.org), `gradlew`, `gradlew.bat` and
+  `gradle-wrapper.properties` (`networkTimeout`, `validateDistributionUrl`) are the 8.14.3 versions.
+- `GraphQLRequestCharsetFilter` reads the endpoint path from DGS's `DgsWebMvcConfigurationProperties`
+  (`dgs.graphql.path`) instead of duplicating the default.
+
+### Forced GraphQL HTTP changes (DGS 4.9.21 -> 5.5.5)
+
+DGS 5.x `DgsRestController` always runs its built-in `DefaultDgsGraphQLRequestHeaderValidator`
+(strict GraphQL Content-Type predicate, a CSRF protection; it is not a replaceable bean in 5.5.5) and
+rejects an empty `query` itself. Checked with MockMvc against `main` and this branch:
+
+| `POST /graphql` request | DGS 4.9.21 (`main`) | DGS 5.5.5 (phase1) |
+|---|---|---|
+| JSON body, `Content-Type: text/plain` | 200 | 415 `Unsupported media type.` |
+| JSON body, no `Content-Type` | 200 | 415 |
+| `{"query":""}` as `application/json` | 200 with `errors[0].extensions.errorType = BAD_REQUEST` | 400 with the same `errorType` (`GraphQL operations must contain a non-empty query`) |
+| `application/json` / `application/graphql` with a valid query | 200 | 200 (unchanged) |
+| empty body | 400 | 400 (unchanged) |
+
+The frontend and all tests send `application/json`, so they are unaffected. `GraphQLHttpContractTest`
+pins this contract so phase2 sees any further change. No other REST or GraphQL API change (URLs,
+payloads, status codes) is intended or observed: the 228 tests that `main` has (52 classes) pass unchanged
+apart from the `handleException` call sites, plus 5 charset-filter tests and 3 HTTP-contract tests.
 
 ### Remaining deprecation warnings (cannot be fixed on this phase's versions)
 
@@ -96,13 +118,16 @@ No REST or GraphQL API change (URLs, payloads, status codes) is intended or obse
 - Postgres pin: Boot 3.2.12 is expected to manage a newer 42.x driver; phase2 can drop `ext['postgresql.version']`
   after confirming the resolved version.
 - Keep `GraphQLRequestCharsetFilter` (move to `jakarta.servlet`) while DGS decodes `application/graphql` as
-  UTF-8 only; `GraphQLRequestCharsetFilterTest` will show whether it is still needed.
+  UTF-8 only; `GraphQLRequestCharsetFilterTest` will show whether it is still needed. It injects
+  `DgsWebMvcConfigurationProperties`; re-check that class name/package on DGS 8.x.
+- `GraphQLHttpContractTest` pins the DGS 5 415/400 behaviour above; if DGS 8.x changes it, document the
+  change rather than silently updating the test.
 
 ### Gates
 
 | Gate | Command | Result |
 |---|---|---|
-| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 233 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.73% (gate 80%) |
+| build_java11 | `export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 PATH=/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH && ./gradlew clean build` | PASS: 236 tests, 0 failures/errors/skips; spotlessCheck passes; JaCoCo instruction coverage 81.74% (gate 80%) |
 
 ## phase2
 

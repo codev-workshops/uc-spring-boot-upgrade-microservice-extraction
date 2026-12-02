@@ -6,6 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.netflix.graphql.dgs.webmvc.autoconfigure.DgsWebMvcConfigurationProperties;
+import io.spring.core.user.User;
+import io.spring.core.user.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.servlet.ServletRequest;
@@ -26,9 +29,16 @@ import org.springframework.util.StreamUtils;
 public class GraphQLRequestCharsetFilterTest {
   private static final String LATIN1_GRAPHQL = "application/graphql;charset=ISO-8859-1";
 
-  @Autowired private MockMvc mvc;
+  private final MockMvc mvc;
+  private final UserRepository userRepository;
+  private final GraphQLRequestCharsetFilter filter =
+      new GraphQLRequestCharsetFilter(new DgsWebMvcConfigurationProperties());
 
-  private final GraphQLRequestCharsetFilter filter = new GraphQLRequestCharsetFilter("/graphql");
+  @Autowired
+  public GraphQLRequestCharsetFilterTest(MockMvc mvc, UserRepository userRepository) {
+    this.mvc = mvc;
+    this.userRepository = userRepository;
+  }
 
   private ServletRequest filter(MockHttpServletRequest request) throws Exception {
     AtomicReference<ServletRequest> seen = new AtomicReference<>();
@@ -37,7 +47,7 @@ public class GraphQLRequestCharsetFilterTest {
   }
 
   @Test
-  public void should_reencode_non_utf8_graphql_body_as_utf8() throws Exception {
+  public void reencodesNonUtf8GraphQLBodyAsUtf8() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/graphql");
     request.setContentType(LATIN1_GRAPHQL);
     request.setContent(
@@ -57,7 +67,7 @@ public class GraphQLRequestCharsetFilterTest {
   }
 
   @Test
-  public void should_pass_through_utf8_json_and_charsetless_requests() throws Exception {
+  public void passesThroughUtf8JsonAndCharsetlessRequests() throws Exception {
     for (String contentType :
         new String[] {
           "application/graphql;charset=UTF-8",
@@ -74,7 +84,7 @@ public class GraphQLRequestCharsetFilterTest {
   }
 
   @Test
-  public void should_not_buffer_requests_outside_the_graphql_endpoint() throws Exception {
+  public void doesNotBufferRequestsOutsideTheGraphQLEndpoint() throws Exception {
     String[][] cases = {{"POST", "/users"}, {"POST", "/graphiql"}, {"PUT", "/graphql-x"}};
     for (String[] c : cases) {
       MockHttpServletRequest request = new MockHttpServletRequest(c[0], c[1]);
@@ -85,7 +95,7 @@ public class GraphQLRequestCharsetFilterTest {
   }
 
   @Test
-  public void should_reencode_any_method_and_servlet_mapped_graphql_endpoint() throws Exception {
+  public void reencodesAnyMethodAndServletMappedGraphQLEndpoint() throws Exception {
     MockHttpServletRequest put = new MockHttpServletRequest("PUT", "/graphql");
     put.setContentType(LATIN1_GRAPHQL);
     put.setContent("{ tags }".getBytes(StandardCharsets.ISO_8859_1));
@@ -100,7 +110,7 @@ public class GraphQLRequestCharsetFilterTest {
   }
 
   @Test
-  public void should_store_latin1_graphql_mutation_text_unchanged() throws Exception {
+  public void storesLatin1GraphQLMutationTextUnchanged() throws Exception {
     String mutation =
         "mutation { createUser(input: {email: \"charset-filter@example.com\","
             + " username: \"jos\u00e9-caf\u00e9\", password: \"secret123\"})"
@@ -111,5 +121,8 @@ public class GraphQLRequestCharsetFilterTest {
                 .content(mutation.getBytes(StandardCharsets.ISO_8859_1)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.createUser.user.username").value("jos\u00e9-caf\u00e9"));
+
+    User stored = userRepository.findByUsername("jos\u00e9-caf\u00e9").orElseThrow();
+    assertEquals("charset-filter@example.com", stored.getEmail());
   }
 }
