@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
+import io.spring.application.user.FollowService;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
@@ -32,7 +33,7 @@ public class RelationMutationTest extends GraphQLTestBase {
   public void setUp() {
     userRepository = mock(UserRepository.class);
     profileQueryService = mock(ProfileQueryService.class);
-    relationMutation = new RelationMutation(userRepository, profileQueryService);
+    relationMutation = new RelationMutation(new FollowService(userRepository), profileQueryService);
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     target = new User("target@test.com", "target", "123", "bio", "image");
   }

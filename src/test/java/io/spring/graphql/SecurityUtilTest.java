@@ -34,4 +34,26 @@ public class SecurityUtilTest extends GraphQLTestBase {
 
     Assertions.assertFalse(SecurityUtil.getCurrentUser().isPresent());
   }
+
+  @Test
+  public void should_return_empty_without_authentication() {
+    SecurityContextHolder.clearContext();
+
+    Assertions.assertFalse(SecurityUtil.getCurrentUser().isPresent());
+    Assertions.assertFalse(SecurityUtil.getCurrentToken().isPresent());
+  }
+
+  @Test
+  public void should_return_token_of_authenticated_user() {
+    login(new User("john@jacob.com", "johnjacob", "123", "", ""), "jwt");
+
+    Assertions.assertEquals(Optional.of("jwt"), SecurityUtil.getCurrentToken());
+  }
+
+  @Test
+  public void should_not_return_token_for_anonymous_user() {
+    anonymous();
+
+    Assertions.assertFalse(SecurityUtil.getCurrentToken().isPresent());
+  }
 }

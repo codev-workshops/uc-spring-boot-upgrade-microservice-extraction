@@ -16,7 +16,7 @@ import io.spring.application.data.ArticleStatsData;
 import io.spring.application.data.ProfileData;
 import io.spring.application.readservice.ArticleFavoritesReadService;
 import io.spring.application.readservice.ArticleReadService;
-import io.spring.application.readservice.UserRelationshipQueryService;
+import io.spring.application.readservice.UserRelationshipReadService;
 import io.spring.core.user.User;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 
 public class ArticleQueryServiceUnitTest {
   private ArticleReadService articleReadService;
-  private UserRelationshipQueryService userRelationshipQueryService;
+  private UserRelationshipReadService userRelationshipReadService;
   private ArticleFavoritesReadService articleFavoritesReadService;
   private ArticleQueryService articleQueryService;
   private User user;
@@ -40,11 +40,11 @@ public class ArticleQueryServiceUnitTest {
   @BeforeEach
   public void setUp() {
     articleReadService = mock(ArticleReadService.class);
-    userRelationshipQueryService = mock(UserRelationshipQueryService.class);
+    userRelationshipReadService = mock(UserRelationshipReadService.class);
     articleFavoritesReadService = mock(ArticleFavoritesReadService.class);
     articleQueryService =
         new ArticleQueryService(
-            articleReadService, userRelationshipQueryService, articleFavoritesReadService);
+            articleReadService, userRelationshipReadService, articleFavoritesReadService);
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
   }
 
@@ -82,7 +82,7 @@ public class ArticleQueryServiceUnitTest {
     when(articleReadService.findById(eq("a1"))).thenReturn(article("a1", "author1"));
     when(articleFavoritesReadService.isUserFavorite(eq(user.getId()), eq("a1"))).thenReturn(true);
     when(articleFavoritesReadService.articleFavoriteCount(eq("a1"))).thenReturn(3);
-    when(userRelationshipQueryService.isUserFollowing(eq(user.getId()), eq("author1")))
+    when(userRelationshipReadService.isUserFollowing(eq(user.getId()), eq("author1")))
         .thenReturn(true);
 
     Optional<ArticleData> result = articleQueryService.findById("a1", user);
@@ -141,7 +141,7 @@ public class ArticleQueryServiceUnitTest {
     stubFavoriteCounts(Collections.singletonMap("a1", 4));
     when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
         .thenReturn(new HashSet<>(Collections.singletonList("a2")));
-    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
         .thenReturn(new HashSet<>(Collections.singletonList("x")));
 
     CursorPager<ArticleData> pager =
@@ -179,8 +179,7 @@ public class ArticleQueryServiceUnitTest {
   @Test
   public void should_return_empty_feed_when_user_follows_nobody() {
     CursorPageParameter<DateTime> page = new CursorPageParameter<>(null, 2, Direction.NEXT);
-    when(userRelationshipQueryService.followedUsers(eq(user.getId())))
-        .thenReturn(new ArrayList<>());
+    when(userRelationshipReadService.followedUsers(eq(user.getId()))).thenReturn(new ArrayList<>());
 
     Assertions.assertTrue(
         articleQueryService.findUserFeedWithCursor(user, page).getData().isEmpty());
@@ -191,7 +190,7 @@ public class ArticleQueryServiceUnitTest {
   public void should_remove_extra_item_and_reverse_previous_feed_page() {
     CursorPageParameter<DateTime> page = new CursorPageParameter<>(null, 2, Direction.PREV);
     List<String> followed = Collections.singletonList("x");
-    when(userRelationshipQueryService.followedUsers(eq(user.getId()))).thenReturn(followed);
+    when(userRelationshipReadService.followedUsers(eq(user.getId()))).thenReturn(followed);
     when(articleReadService.findArticlesOfAuthorsWithCursor(eq(followed), eq(page)))
         .thenReturn(
             new ArrayList<>(
@@ -199,7 +198,7 @@ public class ArticleQueryServiceUnitTest {
     stubFavoriteCounts(Collections.emptyMap());
     when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
         .thenReturn(new HashSet<>());
-    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
         .thenReturn(new HashSet<>(followed));
 
     CursorPager<ArticleData> pager = articleQueryService.findUserFeedWithCursor(user, page);
@@ -214,14 +213,14 @@ public class ArticleQueryServiceUnitTest {
   public void should_return_feed_page_with_count() {
     Page page = new Page(0, 10);
     List<String> followed = Collections.singletonList("x");
-    when(userRelationshipQueryService.followedUsers(eq(user.getId()))).thenReturn(followed);
+    when(userRelationshipReadService.followedUsers(eq(user.getId()))).thenReturn(followed);
     when(articleReadService.findArticlesOfAuthors(eq(followed), eq(page)))
         .thenReturn(new ArrayList<>(Collections.singletonList(article("a1", "x"))));
     when(articleReadService.countFeedSize(eq(followed))).thenReturn(7);
     stubFavoriteCounts(Collections.emptyMap());
     when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
         .thenReturn(new HashSet<>());
-    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
         .thenReturn(new HashSet<>());
 
     ArticleDataList list = articleQueryService.findUserFeed(user, page);
@@ -320,7 +319,7 @@ public class ArticleQueryServiceUnitTest {
     stubFavoriteCounts(Collections.singletonMap("a2", 5));
     when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
         .thenReturn(new HashSet<>(Collections.singletonList("a2")));
-    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
         .thenReturn(new HashSet<>(Collections.singletonList("y")));
 
     ArticleDataList list = articleQueryService.findTrendingArticles(user);

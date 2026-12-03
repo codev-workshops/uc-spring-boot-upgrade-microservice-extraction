@@ -8,7 +8,7 @@ import io.spring.core.article.ArticleRepository;
 import io.spring.core.bookmark.ArticleBookmark;
 import io.spring.core.bookmark.ArticleBookmarkRepository;
 import io.spring.core.user.User;
-import java.util.HashMap;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,45 +19,39 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(path = "articles/{slug}/bookmark")
+@RequestMapping(path = "/articles/{slug}/bookmark")
 @AllArgsConstructor
 public class ArticleBookmarkApi {
-  private ArticleBookmarkRepository articleBookmarkRepository;
-  private ArticleRepository articleRepository;
-  private ArticleQueryService articleQueryService;
+  private final ArticleBookmarkRepository articleBookmarkRepository;
+  private final ArticleRepository articleRepository;
+  private final ArticleQueryService articleQueryService;
 
   @PostMapping
-  public ResponseEntity bookmarkArticle(
+  public ResponseEntity<Map<String, ArticleData>> bookmarkArticle(
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-    if (!articleBookmarkRepository.find(article.getId(), user.getId()).isPresent()) {
-      articleBookmarkRepository.save(new ArticleBookmark(article.getId(), user.getId()));
-    }
-    return responseArticleData(articleQueryService.findBySlug(slug, user).get());
+    Article article = findArticle(slug);
+    // The repository ignores bookmarks that already exist.
+    articleBookmarkRepository.save(new ArticleBookmark(article.getId(), user.getId()));
+    return articleResponse(slug, user);
   }
 
   @DeleteMapping
-  public ResponseEntity unbookmarkArticle(
+  public ResponseEntity<Map<String, ArticleData>> unbookmarkArticle(
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+    Article article = findArticle(slug);
     articleBookmarkRepository
         .find(article.getId(), user.getId())
-        .ifPresent(
-            bookmark -> {
-              articleBookmarkRepository.remove(bookmark);
-            });
-    return responseArticleData(articleQueryService.findBySlug(slug, user).get());
+        .ifPresent(articleBookmarkRepository::remove);
+    return articleResponse(slug, user);
   }
 
-  private ResponseEntity<HashMap<String, Object>> responseArticleData(
-      final ArticleData articleData) {
-    return ResponseEntity.ok(
-        new HashMap<String, Object>() {
-          {
-            put("article", articleData);
-          }
-        });
+  private Article findArticle(String slug) {
+    return articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+  }
+
+  private ResponseEntity<Map<String, ArticleData>> articleResponse(String slug, User user) {
+    ArticleData articleData =
+        articleQueryService.findBySlug(slug, user).orElseThrow(ResourceNotFoundException::new);
+    return ResponseEntity.ok(Map.of("article", articleData));
   }
 }

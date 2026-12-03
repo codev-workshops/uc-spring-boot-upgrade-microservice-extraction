@@ -83,6 +83,12 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_get_401_for_malformed_authorization_header() throws Exception {
+    given().header("Authorization", "Token").when().get("/user").then().statusCode(401);
+    given().header("Authorization", "Token  ").when().get("/user").then().statusCode(401);
+  }
+
+  @Test
   public void should_update_current_user_profile() throws Exception {
     String newEmail = "newemail@example.com";
     String newBio = "updated";

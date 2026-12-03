@@ -1,13 +1,16 @@
 package io.spring.api;
 
+import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ArticleQueryService;
 import io.spring.application.Page;
 import io.spring.application.article.ArticleCommandService;
 import io.spring.application.article.NewArticleParam;
+import io.spring.application.data.ArticleData;
+import io.spring.application.data.ArticleDataList;
 import io.spring.core.article.Article;
 import io.spring.core.user.User;
 import jakarta.validation.Valid;
-import java.util.HashMap;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,23 +25,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/articles")
 @AllArgsConstructor
 public class ArticlesApi {
-  private ArticleCommandService articleCommandService;
-  private ArticleQueryService articleQueryService;
+  private final ArticleCommandService articleCommandService;
+  private final ArticleQueryService articleQueryService;
 
   @PostMapping
-  public ResponseEntity createArticle(
+  public ResponseEntity<Map<String, ArticleData>> createArticle(
       @Valid @RequestBody NewArticleParam newArticleParam, @AuthenticationPrincipal User user) {
     Article article = articleCommandService.createArticle(newArticleParam, user);
-    return ResponseEntity.ok(
-        new HashMap<String, Object>() {
-          {
-            put("article", articleQueryService.findById(article.getId(), user).get());
-          }
-        });
+    ArticleData articleData =
+        articleQueryService
+            .findById(article.getId(), user)
+            .orElseThrow(ResourceNotFoundException::new);
+    return ResponseEntity.ok(Map.of("article", articleData));
   }
 
   @GetMapping(path = "feed")
-  public ResponseEntity getFeed(
+  public ResponseEntity<ArticleDataList> getFeed(
       @RequestParam(value = "offset", defaultValue = "0") int offset,
       @RequestParam(value = "limit", defaultValue = "20") int limit,
       @AuthenticationPrincipal User user) {
@@ -46,7 +48,7 @@ public class ArticlesApi {
   }
 
   @GetMapping(path = "bookmarked")
-  public ResponseEntity getBookmarkedArticles(
+  public ResponseEntity<ArticleDataList> getBookmarkedArticles(
       @RequestParam(value = "offset", defaultValue = "0") int offset,
       @RequestParam(value = "limit", defaultValue = "20") int limit,
       @AuthenticationPrincipal User user) {
@@ -55,7 +57,7 @@ public class ArticlesApi {
   }
 
   @GetMapping
-  public ResponseEntity getArticles(
+  public ResponseEntity<ArticleDataList> getArticles(
       @RequestParam(value = "offset", defaultValue = "0") int offset,
       @RequestParam(value = "limit", defaultValue = "20") int limit,
       @RequestParam(value = "tag", required = false) String tag,

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/articles/{slug}/stats")
 @AllArgsConstructor
 public class ArticleStatsApi {
-  private ArticleQueryService articleQueryService;
+  private final ArticleQueryService articleQueryService;
 
   @GetMapping
   public ResponseEntity<Map<String, Object>> getArticleStats(@PathVariable("slug") String slug) {

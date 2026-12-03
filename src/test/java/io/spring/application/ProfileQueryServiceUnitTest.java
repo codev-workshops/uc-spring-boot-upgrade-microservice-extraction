@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import io.spring.application.data.ProfileData;
 import io.spring.application.data.UserData;
 import io.spring.application.readservice.UserReadService;
-import io.spring.application.readservice.UserRelationshipQueryService;
+import io.spring.application.readservice.UserRelationshipReadService;
 import io.spring.core.user.User;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
@@ -19,15 +19,15 @@ import org.junit.jupiter.api.Test;
 
 public class ProfileQueryServiceUnitTest {
   private UserReadService userReadService;
-  private UserRelationshipQueryService userRelationshipQueryService;
+  private UserRelationshipReadService userRelationshipReadService;
   private ProfileQueryService profileQueryService;
   private User currentUser;
 
   @BeforeEach
   public void setUp() {
     userReadService = mock(UserReadService.class);
-    userRelationshipQueryService = mock(UserRelationshipQueryService.class);
-    profileQueryService = new ProfileQueryService(userReadService, userRelationshipQueryService);
+    userRelationshipReadService = mock(UserRelationshipReadService.class);
+    profileQueryService = new ProfileQueryService(userReadService, userRelationshipReadService);
     currentUser = new User("john@jacob.com", "johnjacob", "123", "", "");
     when(userReadService.findByUsername(eq("target")))
         .thenReturn(new UserData("target-id", "target@test.com", "target", "bio", "image"));
@@ -42,7 +42,7 @@ public class ProfileQueryServiceUnitTest {
 
   @Test
   public void should_return_profile_followed_by_current_user() {
-    when(userRelationshipQueryService.isUserFollowing(eq(currentUser.getId()), eq("target-id")))
+    when(userRelationshipReadService.isUserFollowing(eq(currentUser.getId()), eq("target-id")))
         .thenReturn(true);
 
     Optional<ProfileData> profile = profileQueryService.findByUsername("target", currentUser);
@@ -60,6 +60,6 @@ public class ProfileQueryServiceUnitTest {
     Optional<ProfileData> profile = profileQueryService.findByUsername("target", null);
 
     Assertions.assertFalse(profile.get().isFollowing());
-    verify(userRelationshipQueryService, never()).isUserFollowing(any(), any());
+    verify(userRelationshipReadService, never()).isUserFollowing(any(), any());
   }
 }

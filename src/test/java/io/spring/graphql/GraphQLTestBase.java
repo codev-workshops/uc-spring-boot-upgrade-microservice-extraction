@@ -11,9 +11,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 abstract class GraphQLTestBase {
 
   protected void login(User user) {
+    login(user, null);
+  }
+
+  protected void login(User user, String token) {
     SecurityContextHolder.getContext()
         .setAuthentication(
-            new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList()));
+            new UsernamePasswordAuthenticationToken(user, token, Collections.emptyList()));
   }
 
   protected void anonymous() {

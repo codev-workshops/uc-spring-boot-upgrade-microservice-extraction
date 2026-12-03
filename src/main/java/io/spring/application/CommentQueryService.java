@@ -1,15 +1,13 @@
 package io.spring.application;
 
+import static java.util.stream.Collectors.toList;
+
 import io.spring.application.data.CommentData;
 import io.spring.application.readservice.CommentReadService;
-import io.spring.application.readservice.UserRelationshipQueryService;
+import io.spring.application.readservice.UserRelationshipReadService;
 import io.spring.core.user.User;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import org.joda.time.DateTime;
 import org.springframework.stereotype.Service;
@@ -17,18 +15,16 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class CommentQueryService {
-  private CommentReadService commentReadService;
-  private UserRelationshipQueryService userRelationshipQueryService;
+  private final CommentReadService commentReadService;
+  private final UserRelationshipReadService userRelationshipReadService;
 
   public Optional<CommentData> findById(String id, User user) {
     CommentData commentData = commentReadService.findById(id);
-    if (commentData == null) {
-      return Optional.empty();
-    } else {
+    if (commentData != null && user != null) {
       commentData
           .getProfileData()
           .setFollowing(
-              userRelationshipQueryService.isUserFollowing(
+              userRelationshipReadService.isUserFollowing(
                   user.getId(), commentData.getProfileData().getId()));
     }
     return Optional.ofNullable(commentData);
@@ -36,50 +32,22 @@ public class CommentQueryService {
 
   public List<CommentData> findByArticleId(String articleId, User user) {
     List<CommentData> comments = commentReadService.findByArticleId(articleId);
-    if (comments.size() > 0 && user != null) {
-      Set<String> followingAuthors =
-          userRelationshipQueryService.followingAuthors(
-              user.getId(),
-              comments.stream()
-                  .map(commentData -> commentData.getProfileData().getId())
-                  .collect(Collectors.toList()));
-      comments.forEach(
-          commentData -> {
-            if (followingAuthors.contains(commentData.getProfileData().getId())) {
-              commentData.getProfileData().setFollowing(true);
-            }
-          });
-    }
+    markFollowedAuthors(comments, user);
     return comments;
   }
 
   public CursorPager<CommentData> findByArticleIdWithCursor(
       String articleId, User user, CursorPageParameter<DateTime> page) {
-    List<CommentData> comments = commentReadService.findByArticleIdWithCursor(articleId, page);
-    if (comments.isEmpty()) {
-      return new CursorPager<>(new ArrayList<>(), page.getDirection(), false);
-    }
-    if (user != null) {
-      Set<String> followingAuthors =
-          userRelationshipQueryService.followingAuthors(
-              user.getId(),
-              comments.stream()
-                  .map(commentData -> commentData.getProfileData().getId())
-                  .collect(Collectors.toList()));
-      comments.forEach(
-          commentData -> {
-            if (followingAuthors.contains(commentData.getProfileData().getId())) {
-              commentData.getProfileData().setFollowing(true);
-            }
-          });
-    }
-    boolean hasExtra = comments.size() > page.getLimit();
-    if (hasExtra) {
-      comments.remove(page.getLimit());
-    }
-    if (!page.isNext()) {
-      Collections.reverse(comments);
-    }
-    return new CursorPager<>(comments, page.getDirection(), hasExtra);
+    CursorPager<CommentData> comments =
+        CursorPager.of(commentReadService.findByArticleIdWithCursor(articleId, page), page);
+    markFollowedAuthors(comments.getData(), user);
+    return comments;
+  }
+
+  private void markFollowedAuthors(List<CommentData> comments, User user) {
+    FollowedAuthors.mark(
+        userRelationshipReadService,
+        user,
+        comments.stream().map(CommentData::getProfileData).collect(toList()));
   }
 }

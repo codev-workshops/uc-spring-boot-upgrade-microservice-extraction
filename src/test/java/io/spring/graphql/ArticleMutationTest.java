@@ -3,17 +3,21 @@ package io.spring.graphql;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import graphql.execution.DataFetcherResult;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.article.ArticleCommandService;
 import io.spring.application.article.NewArticleParam;
 import io.spring.application.article.UpdateArticleParam;
+import io.spring.application.favorite.FavoriteService;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.favorite.ArticleFavorite;
@@ -43,11 +47,14 @@ public class ArticleMutationTest extends GraphQLTestBase {
 
   @BeforeEach
   public void setUp() {
-    articleCommandService = mock(ArticleCommandService.class);
     articleFavoriteRepository = mock(ArticleFavoriteRepository.class);
     articleRepository = mock(ArticleRepository.class);
+    articleCommandService =
+        spy(new ArticleCommandService(articleRepository, new SimpleMeterRegistry()));
     articleMutation =
-        new ArticleMutation(articleCommandService, articleFavoriteRepository, articleRepository);
+        new ArticleMutation(
+            articleCommandService,
+            new FavoriteService(articleRepository, articleFavoriteRepository));
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     anotherUser = new User("other@test.com", "other", "123", "", "");
     createdAt = new DateTime(2020, 1, 1, 0, 0);
@@ -71,7 +78,7 @@ public class ArticleMutationTest extends GraphQLTestBase {
   public void should_create_article_with_empty_tag_list_when_tags_missing() {
     login(user);
     Article created = buildArticle(user);
-    when(articleCommandService.createArticle(any(), eq(user))).thenReturn(created);
+    doReturn(created).when(articleCommandService).createArticle(any(), eq(user));
     CreateArticleInput input =
         CreateArticleInput.newBuilder().title("title").description("desc").body("body").build();
 
@@ -89,7 +96,7 @@ public class ArticleMutationTest extends GraphQLTestBase {
   @Test
   public void should_create_article_with_given_tags() {
     login(user);
-    when(articleCommandService.createArticle(any(), eq(user))).thenReturn(buildArticle(user));
+    doReturn(buildArticle(user)).when(articleCommandService).createArticle(any(), eq(user));
     CreateArticleInput input =
         CreateArticleInput.newBuilder()
             .title("title")
@@ -113,7 +120,9 @@ public class ArticleMutationTest extends GraphQLTestBase {
         .given(articleRepository)
         .findBySlug(eq(article.getSlug()));
     Article updated = buildArticle(user);
-    when(articleCommandService.updateArticle(any(), any())).thenReturn(updated);
+    doReturn(updated)
+        .when(articleCommandService)
+        .updateArticle(any(Article.class), any(UpdateArticleParam.class), eq(user));
     UpdateArticleInput changes =
         UpdateArticleInput.newBuilder().title("new title").body("new body").build();
 
@@ -121,7 +130,7 @@ public class ArticleMutationTest extends GraphQLTestBase {
         articleMutation.updateArticle(article.getSlug(), changes);
 
     ArgumentCaptor<UpdateArticleParam> captor = ArgumentCaptor.forClass(UpdateArticleParam.class);
-    verify(articleCommandService).updateArticle(any(), captor.capture());
+    verify(articleCommandService).updateArticle(any(Article.class), captor.capture(), eq(user));
     Assertions.assertEquals("new title", captor.getValue().getTitle());
     Assertions.assertEquals("new body", captor.getValue().getBody());
     Assertions.assertNull(captor.getValue().getDescription());
@@ -139,7 +148,7 @@ public class ArticleMutationTest extends GraphQLTestBase {
         () ->
             articleMutation.updateArticle(
                 article.getSlug(), UpdateArticleInput.newBuilder().title("x").build()));
-    verify(articleCommandService, never()).updateArticle(any(), any());
+    verify(articleRepository, never()).save(any());
   }
 
   @Test

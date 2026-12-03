@@ -12,7 +12,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 public class DuplicatedArticleValidatorTest {
   private ArticleQueryService articleQueryService;
@@ -21,8 +20,7 @@ public class DuplicatedArticleValidatorTest {
   @BeforeEach
   public void setUp() {
     articleQueryService = mock(ArticleQueryService.class);
-    validator = new DuplicatedArticleValidator();
-    ReflectionTestUtils.setField(validator, "articleQueryService", articleQueryService);
+    validator = new DuplicatedArticleValidator(articleQueryService);
   }
 
   @Test

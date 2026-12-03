@@ -36,15 +36,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest({ArticleApi.class})
-@Import({WebSecurityConfig.class, JacksonCustomizations.class})
+@Import({WebSecurityConfig.class, JacksonCustomizations.class, ArticleCommandService.class})
 public class ArticleApiTest extends TestWithCurrentUser {
   @Autowired private MockMvc mvc;
 
   @MockBean private ArticleQueryService articleQueryService;
 
   @MockBean private ArticleRepository articleRepository;
-
-  @MockBean ArticleCommandService articleCommandService;
 
   @Override
   @BeforeEach
@@ -131,8 +129,6 @@ public class ArticleApiTest extends TestWithCurrentUser {
 
     when(articleRepository.findBySlug(eq(originalArticle.getSlug())))
         .thenReturn(Optional.of(originalArticle));
-    when(articleCommandService.updateArticle(eq(originalArticle), any()))
-        .thenReturn(updatedArticle);
     when(articleQueryService.findBySlug(eq(updatedArticle.getSlug()), eq(user)))
         .thenReturn(Optional.of(updatedArticleData));
 

@@ -12,6 +12,7 @@ import graphql.execution.DataFetcherResult;
 import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.CommentQueryService;
+import io.spring.application.comment.CommentCommandService;
 import io.spring.application.data.CommentData;
 import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
@@ -45,7 +46,8 @@ public class CommentMutationTest extends GraphQLTestBase {
     commentRepository = mock(CommentRepository.class);
     commentQueryService = mock(CommentQueryService.class);
     commentMutation =
-        new CommentMutation(articleRepository, commentRepository, commentQueryService);
+        new CommentMutation(
+            new CommentCommandService(articleRepository, commentRepository), commentQueryService);
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     articleAuthor = new User("author@test.com", "author", "123", "", "");
     article = new Article("title", "desc", "body", Arrays.asList("java"), articleAuthor.getId());
@@ -114,7 +116,7 @@ public class CommentMutationTest extends GraphQLTestBase {
     when(commentRepository.findById(eq(article.getId()), eq(comment.getId())))
         .thenReturn(Optional.of(comment));
 
-    DeletionStatus status = commentMutation.removeComment(article.getSlug(), comment.getId());
+    DeletionStatus status = commentMutation.deleteComment(article.getSlug(), comment.getId());
 
     Assertions.assertTrue(status.getSuccess());
     verify(commentRepository).remove(eq(comment));
@@ -127,7 +129,7 @@ public class CommentMutationTest extends GraphQLTestBase {
     when(commentRepository.findById(eq(article.getId()), eq(comment.getId())))
         .thenReturn(Optional.of(comment));
 
-    DeletionStatus status = commentMutation.removeComment(article.getSlug(), comment.getId());
+    DeletionStatus status = commentMutation.deleteComment(article.getSlug(), comment.getId());
 
     Assertions.assertTrue(status.getSuccess());
     verify(commentRepository).remove(eq(comment));
@@ -143,7 +145,7 @@ public class CommentMutationTest extends GraphQLTestBase {
 
     Assertions.assertThrows(
         NoAuthorizationException.class,
-        () -> commentMutation.removeComment(article.getSlug(), comment.getId()));
+        () -> commentMutation.deleteComment(article.getSlug(), comment.getId()));
     verify(commentRepository, never()).remove(any());
   }
 
@@ -155,7 +157,7 @@ public class CommentMutationTest extends GraphQLTestBase {
 
     Assertions.assertThrows(
         ResourceNotFoundException.class,
-        () -> commentMutation.removeComment(article.getSlug(), "missing"));
+        () -> commentMutation.deleteComment(article.getSlug(), "missing"));
   }
 
   @Test
@@ -164,6 +166,6 @@ public class CommentMutationTest extends GraphQLTestBase {
 
     Assertions.assertThrows(
         AuthenticationException.class,
-        () -> commentMutation.removeComment(article.getSlug(), "id"));
+        () -> commentMutation.deleteComment(article.getSlug(), "id"));
   }
 }

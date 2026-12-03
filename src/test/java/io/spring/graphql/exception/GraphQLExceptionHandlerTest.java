@@ -21,8 +21,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-public class GraphQLCustomizeExceptionHandlerTest {
-  private final GraphQLCustomizeExceptionHandler handler = new GraphQLCustomizeExceptionHandler();
+public class GraphQLExceptionHandlerTest {
+  private final GraphQLExceptionHandler handler = new GraphQLExceptionHandler();
 
   static class Param {
     @NotBlank(message = "can't be empty")
@@ -98,7 +98,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
 
   @Test
   public void should_convert_constraint_violations_to_error_data() {
-    Error error = GraphQLCustomizeExceptionHandler.getErrorsAsData(violationsOf(new Outer()));
+    Error error = GraphQLExceptionHandler.getErrorsAsData(violationsOf(new Outer()));
 
     Assertions.assertEquals("BAD_REQUEST", error.getMessage());
     Assertions.assertEquals(1, error.getErrors().size());
