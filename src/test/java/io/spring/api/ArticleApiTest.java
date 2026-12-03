@@ -75,6 +75,8 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .body("article.slug", equalTo(slug))
         .body("article.body", equalTo(articleData.getBody()))
         .body("article.createdAt", equalTo(ISODateTimeFormat.dateTime().withZoneUTC().print(time)));
+
+    verify(articleQueryService).recordView(eq(articleData.getId()), eq(null));
   }
 
   @Test

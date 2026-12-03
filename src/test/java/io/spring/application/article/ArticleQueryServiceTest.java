@@ -8,16 +8,21 @@ import io.spring.application.DateTimeCursor;
 import io.spring.application.Page;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
+import io.spring.application.data.ArticleStatsData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
+import io.spring.core.comment.Comment;
+import io.spring.core.comment.CommentRepository;
 import io.spring.core.favorite.ArticleFavorite;
 import io.spring.core.favorite.ArticleFavoriteRepository;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.DbTestBase;
+import io.spring.infrastructure.mybatis.mapper.ArticleFavoriteMapper;
 import io.spring.infrastructure.repository.MyBatisArticleFavoriteRepository;
 import io.spring.infrastructure.repository.MyBatisArticleRepository;
+import io.spring.infrastructure.repository.MyBatisCommentRepository;
 import io.spring.infrastructure.repository.MyBatisUserRepository;
 import java.util.Arrays;
 import java.util.Optional;
@@ -32,7 +37,8 @@ import org.springframework.context.annotation.Import;
   ArticleQueryService.class,
   MyBatisUserRepository.class,
   MyBatisArticleRepository.class,
-  MyBatisArticleFavoriteRepository.class
+  MyBatisArticleFavoriteRepository.class,
+  MyBatisCommentRepository.class
 })
 public class ArticleQueryServiceTest extends DbTestBase {
   @Autowired private ArticleQueryService queryService;
@@ -42,6 +48,10 @@ public class ArticleQueryServiceTest extends DbTestBase {
   @Autowired private UserRepository userRepository;
 
   @Autowired private ArticleFavoriteRepository articleFavoriteRepository;
+
+  @Autowired private ArticleFavoriteMapper articleFavoriteMapper;
+
+  @Autowired private CommentRepository commentRepository;
 
   private User user;
   private Article article;
@@ -226,5 +236,75 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(anotherUserFeed.getCount(), 1);
     ArticleData articleData = anotherUserFeed.getArticleDatas().get(0);
     Assertions.assertTrue(articleData.getProfileData().isFollowing());
+  }
+
+  @Test
+  public void should_compute_article_stats_and_record_views() {
+    User viewer = new User("viewer@email.com", "viewer", "123", "", "");
+    userRepository.save(viewer);
+
+    Article oldArticle =
+        new Article(
+            "stats article",
+            "desc",
+            "body",
+            Arrays.asList("java"),
+            user.getId(),
+            DateTime.now().minusDays(4));
+    articleRepository.save(oldArticle);
+
+    queryService.recordView(oldArticle.getId(), viewer);
+    queryService.recordView(oldArticle.getId(), null);
+    articleFavoriteRepository.save(new ArticleFavorite(oldArticle.getId(), viewer.getId()));
+    commentRepository.save(new Comment("nice", viewer.getId(), oldArticle.getId()));
+
+    Optional<ArticleStatsData> statsOpt = queryService.findStatsBySlug(oldArticle.getSlug());
+    Assertions.assertTrue(statsOpt.isPresent());
+    ArticleStatsData stats = statsOpt.get();
+    Assertions.assertEquals(2, stats.getViewCount());
+    Assertions.assertEquals(1, stats.getFavoritesCount());
+    Assertions.assertEquals(1, stats.getCommentCount());
+    Assertions.assertEquals(4, stats.getDaysSincePublished());
+
+    Assertions.assertFalse(queryService.findStatsBySlug("does-not-exist").isPresent());
+  }
+
+  @Test
+  public void should_return_trending_articles_ordered_by_recent_favorites() {
+    User user2 = new User("u2@email.com", "user2", "123", "", "");
+    User user3 = new User("u3@email.com", "user3", "123", "", "");
+    userRepository.save(user2);
+    userRepository.save(user3);
+
+    Article popular =
+        new Article(
+            "popular article",
+            "desc",
+            "body",
+            Arrays.asList("java"),
+            user.getId(),
+            DateTime.now().minusDays(2));
+    Article stale =
+        new Article(
+            "stale article",
+            "desc",
+            "body",
+            Arrays.asList("java"),
+            user.getId(),
+            DateTime.now().minusDays(10));
+    articleRepository.save(popular);
+    articleRepository.save(stale);
+
+    articleFavoriteRepository.save(new ArticleFavorite(popular.getId(), user2.getId()));
+    articleFavoriteRepository.save(new ArticleFavorite(popular.getId(), user3.getId()));
+    articleFavoriteRepository.save(new ArticleFavorite(article.getId(), user2.getId()));
+    articleFavoriteMapper.insert(
+        new ArticleFavorite(stale.getId(), user2.getId()), DateTime.now().minusDays(10));
+
+    ArticleDataList trending = queryService.findTrendingArticles(user2);
+    Assertions.assertEquals(2, trending.getCount());
+    Assertions.assertEquals(popular.getId(), trending.getArticleDatas().get(0).getId());
+    Assertions.assertEquals(article.getId(), trending.getArticleDatas().get(1).getId());
+    Assertions.assertTrue(trending.getArticleDatas().get(0).isFavorited());
   }
 }

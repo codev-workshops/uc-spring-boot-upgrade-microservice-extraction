@@ -77,7 +77,8 @@ public class WebSecurityConfig {
                     .requestMatchers(
                         antMatcher(HttpMethod.GET, "/articles/**"),
                         antMatcher(HttpMethod.GET, "/profiles/**"),
-                        antMatcher(HttpMethod.GET, "/tags"))
+                        antMatcher(HttpMethod.GET, "/tags"),
+                        antMatcher(HttpMethod.GET, "/stats/**"))
                     .permitAll()
                     .requestMatchers(
                         antMatcher("/actuator/health"),

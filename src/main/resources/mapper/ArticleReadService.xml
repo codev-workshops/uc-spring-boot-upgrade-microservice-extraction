@@ -168,7 +168,37 @@
         limit #{page.queryLimit}
     </select>
 
+    <select id="findArticleStats" resultMap="articleStatsData">
+        select
+          (select count(1) from article_views AV where AV.article_id = A.id) as viewCount,
+          (select count(1) from article_favorites AF where AF.article_id = A.id) as favoritesCount,
+          (select count(1) from comments C where C.article_id = A.id) as commentCount,
+          A.created_at as createdAt
+        from articles A
+        where A.slug = #{slug}
+    </select>
+    <select id="findTrendingArticleIds" resultMap="articleId">
+        select
+        A.id articleId
+        from article_favorites AF
+        join articles A on A.id = AF.article_id
+        where AF.created_at &gt;= #{since}
+        group by A.id, A.created_at
+        order by count(AF.user_id) desc, A.created_at desc
+        limit 10
+    </select>
+    <insert id="insertArticleView">
+        insert into article_views (article_id, user_id, viewed_at)
+        values (#{articleId}, #{userId}, #{viewedAt})
+    </insert>
+
     <resultMap id="articleId" type="string">
         <id javaType="string" column="articleId"/>
+    </resultMap>
+    <resultMap id="articleStatsData" type="io.spring.application.data.ArticleStatsData">
+        <result column="viewCount" property="viewCount"/>
+        <result column="favoritesCount" property="favoritesCount"/>
+        <result column="commentCount" property="commentCount"/>
+        <result column="createdAt" property="createdAt"/>
     </resultMap>
 </mapper>
