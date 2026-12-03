@@ -118,7 +118,7 @@ public class ArticleBookmarkApiTest extends TestWithCurrentUser {
   }
 
   @Test
-  public void should_not_save_duplicate_bookmark() throws Exception {
+  public void should_leave_duplicate_bookmarks_to_the_repository() throws Exception {
     when(articleBookmarkRepository.find(eq(article.getId()), eq(user.getId())))
         .thenReturn(Optional.of(new ArticleBookmark(article.getId(), user.getId())));
     given()
@@ -130,7 +130,7 @@ public class ArticleBookmarkApiTest extends TestWithCurrentUser {
         .statusCode(200)
         .body("article.id", equalTo(article.getId()));
 
-    verify(articleBookmarkRepository, never()).save(any());
+    verify(articleBookmarkRepository).save(any());
   }
 
   @Test

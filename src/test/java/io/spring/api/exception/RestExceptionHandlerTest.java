@@ -1,6 +1,5 @@
 package io.spring.api.exception;
 
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
@@ -18,9 +17,8 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.validation.MapBindingResult;
 import org.springframework.web.context.request.ServletWebRequest;
 
-public class CustomizeExceptionHandlerTest {
-  private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-  private final CustomizeExceptionHandler handler = new CustomizeExceptionHandler(meterRegistry);
+public class RestExceptionHandlerTest {
+  private final RestExceptionHandler handler = new RestExceptionHandler();
   private final ServletWebRequest request = new ServletWebRequest(new MockHttpServletRequest());
 
   static class Param {
@@ -63,8 +61,6 @@ public class CustomizeExceptionHandlerTest {
     Assertions.assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, response.getStatusCode());
     Assertions.assertEquals(
         "invalid email or password", ((Map<?, ?>) response.getBody()).get("message"));
-    Assertions.assertEquals(
-        1.0, meterRegistry.counter("users.login", "outcome", "failure").count());
   }
 
   @Test

@@ -100,12 +100,10 @@ public class ProfileDatafetcherTest extends GraphQLTestBase {
   @Test
   public void should_query_profile_by_username_argument() {
     anonymous();
-    DataFetchingEnvironment dfe = mock(DataFetchingEnvironment.class);
-    when(dfe.getArgument("username")).thenReturn("author");
     when(profileQueryService.findByUsername(eq("author"), isNull()))
         .thenReturn(Optional.of(authorProfile(false)));
 
-    ProfilePayload payload = profileDatafetcher.queryProfile("author", dfe);
+    ProfilePayload payload = profileDatafetcher.getProfile("author");
 
     Assertions.assertEquals("author", payload.getProfile().getUsername());
     Assertions.assertEquals("bio", payload.getProfile().getBio());
@@ -114,11 +112,9 @@ public class ProfileDatafetcherTest extends GraphQLTestBase {
   @Test
   public void should_throw_not_found_for_unknown_profile() {
     anonymous();
-    DataFetchingEnvironment dfe = mock(DataFetchingEnvironment.class);
-    when(dfe.getArgument("username")).thenReturn("missing");
     when(profileQueryService.findByUsername(eq("missing"), isNull())).thenReturn(Optional.empty());
 
     Assertions.assertThrows(
-        ResourceNotFoundException.class, () -> profileDatafetcher.queryProfile("missing", dfe));
+        ResourceNotFoundException.class, () -> profileDatafetcher.getProfile("missing"));
   }
 }

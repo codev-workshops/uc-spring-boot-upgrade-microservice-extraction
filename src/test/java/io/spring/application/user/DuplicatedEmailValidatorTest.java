@@ -10,7 +10,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 public class DuplicatedEmailValidatorTest {
   private UserRepository userRepository;
@@ -19,8 +18,7 @@ public class DuplicatedEmailValidatorTest {
   @BeforeEach
   public void setUp() {
     userRepository = mock(UserRepository.class);
-    validator = new DuplicatedEmailValidator();
-    ReflectionTestUtils.setField(validator, "userRepository", userRepository);
+    validator = new DuplicatedEmailValidator(userRepository);
   }
 
   @Test

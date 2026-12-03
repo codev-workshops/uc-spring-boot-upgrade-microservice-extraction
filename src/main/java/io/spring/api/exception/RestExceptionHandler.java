@@ -2,15 +2,11 @@ package io.spring.api.exception;
 
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
-import io.micrometer.core.instrument.MeterRegistry;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -28,13 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
-public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
-  private final MeterRegistry meterRegistry;
-
-  public CustomizeExceptionHandler(MeterRegistry meterRegistry) {
-    this.meterRegistry = meterRegistry;
-  }
-
+public class RestExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler({InvalidRequestException.class})
   public ResponseEntity<Object> handleInvalidRequest(RuntimeException e, WebRequest request) {
     InvalidRequestException ire = (InvalidRequestException) e;
@@ -61,14 +51,7 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(InvalidAuthenticationException.class)
   public ResponseEntity<Object> handleInvalidAuthentication(
       InvalidAuthenticationException e, WebRequest request) {
-    meterRegistry.counter("users.login", "outcome", "failure").increment();
-    return ResponseEntity.status(UNPROCESSABLE_ENTITY)
-        .body(
-            new HashMap<String, Object>() {
-              {
-                put("message", e.getMessage());
-              }
-            });
+    return ResponseEntity.status(UNPROCESSABLE_ENTITY).body(Map.of("message", e.getMessage()));
   }
 
   @Override
@@ -118,26 +101,6 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
   @ResponseBody
   public ErrorResource handleConstraintViolation(
       ConstraintViolationException ex, WebRequest request) {
-    List<FieldErrorResource> errors = new ArrayList<>();
-    for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
-      FieldErrorResource fieldErrorResource =
-          new FieldErrorResource(
-              violation.getRootBeanClass().getName(),
-              getParam(violation.getPropertyPath().toString()),
-              violation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName(),
-              violation.getMessage());
-      errors.add(fieldErrorResource);
-    }
-
-    return new ErrorResource(errors);
-  }
-
-  private String getParam(String s) {
-    String[] splits = s.split("\\.");
-    if (splits.length == 1) {
-      return s;
-    } else {
-      return String.join(".", Arrays.copyOfRange(splits, 2, splits.length));
-    }
+    return new ErrorResource(ConstraintViolationMapper.toFieldErrors(ex));
   }
 }

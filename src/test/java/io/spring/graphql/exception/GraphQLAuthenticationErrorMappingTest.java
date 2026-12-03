@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 public class GraphQLAuthenticationErrorMappingTest {
 
-  private final GraphQLCustomizeExceptionHandler handler = new GraphQLCustomizeExceptionHandler();
+  private final GraphQLExceptionHandler handler = new GraphQLExceptionHandler();
 
   private DataFetcherExceptionHandlerResult handle(Throwable exception) {
     DataFetchingEnvironment env =

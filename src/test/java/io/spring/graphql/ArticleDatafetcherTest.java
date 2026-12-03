@@ -324,7 +324,7 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
     when(articleQueryService.findById(eq(article.getId()), eq(user)))
         .thenReturn(Optional.of(articleData));
 
-    DataFetcherResult<Article> result = articleDatafetcher.getArticle(env);
+    DataFetcherResult<Article> result = articleDatafetcher.getArticlePayloadArticle(env);
 
     Assertions.assertEquals(articleData.getSlug(), result.getData().getSlug());
     Assertions.assertEquals(articleData.getBody(), result.getData().getBody());
@@ -343,7 +343,7 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
     when(articleQueryService.findById(eq(article.getId()), isNull())).thenReturn(Optional.empty());
 
     Assertions.assertThrows(
-        ResourceNotFoundException.class, () -> articleDatafetcher.getArticle(env));
+        ResourceNotFoundException.class, () -> articleDatafetcher.getArticlePayloadArticle(env));
   }
 
   @Test
@@ -382,7 +382,7 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
     when(articleQueryService.findBySlug(eq(articleData.getSlug()), eq(user)))
         .thenReturn(Optional.of(articleData));
 
-    DataFetcherResult<Article> result = articleDatafetcher.findArticleBySlug(articleData.getSlug());
+    DataFetcherResult<Article> result = articleDatafetcher.getArticle(articleData.getSlug());
 
     Assertions.assertEquals(articleData.getTitle(), result.getData().getTitle());
     Assertions.assertEquals(articleData.getFavoritesCount(), result.getData().getFavoritesCount());
@@ -394,6 +394,6 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
     when(articleQueryService.findBySlug(eq("missing"), isNull())).thenReturn(Optional.empty());
 
     Assertions.assertThrows(
-        ResourceNotFoundException.class, () -> articleDatafetcher.findArticleBySlug("missing"));
+        ResourceNotFoundException.class, () -> articleDatafetcher.getArticle("missing"));
   }
 }

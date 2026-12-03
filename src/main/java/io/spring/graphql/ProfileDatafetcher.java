@@ -1,5 +1,7 @@
 package io.spring.graphql;
 
+import static io.spring.graphql.GraphQLMappers.toProfile;
+
 import com.netflix.graphql.dgs.DgsComponent;
 import com.netflix.graphql.dgs.DgsData;
 import com.netflix.graphql.dgs.InputArgument;
@@ -8,7 +10,6 @@ import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.CommentData;
-import io.spring.application.data.ProfileData;
 import io.spring.core.user.User;
 import io.spring.graphql.DgsConstants.ARTICLE;
 import io.spring.graphql.DgsConstants.COMMENT;
@@ -25,47 +26,38 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class ProfileDatafetcher {
 
-  private ProfileQueryService profileQueryService;
+  private final ProfileQueryService profileQueryService;
 
   @DgsData(parentType = USER.TYPE_NAME, field = USER.Profile)
-  public Profile getUserProfile(DataFetchingEnvironment dataFetchingEnvironment) {
-    User user = dataFetchingEnvironment.getLocalContext();
-    String username = user.getUsername();
-    return queryProfile(username);
+  public Profile getUserProfile(DataFetchingEnvironment dfe) {
+    User user = dfe.getLocalContext();
+    return findProfile(user.getUsername());
   }
 
   @DgsData(parentType = ARTICLE.TYPE_NAME, field = ARTICLE.Author)
-  public Profile getAuthor(DataFetchingEnvironment dataFetchingEnvironment) {
-    Map<String, ArticleData> map = dataFetchingEnvironment.getLocalContext();
-    Article article = dataFetchingEnvironment.getSource();
-    return queryProfile(map.get(article.getSlug()).getProfileData().getUsername());
+  public Profile getAuthor(DataFetchingEnvironment dfe) {
+    Map<String, ArticleData> articlesBySlug = dfe.getLocalContext();
+    Article article = dfe.getSource();
+    return findProfile(articlesBySlug.get(article.getSlug()).getProfileData().getUsername());
   }
 
   @DgsData(parentType = COMMENT.TYPE_NAME, field = COMMENT.Author)
-  public Profile getCommentAuthor(DataFetchingEnvironment dataFetchingEnvironment) {
-    Comment comment = dataFetchingEnvironment.getSource();
-    Map<String, CommentData> map = dataFetchingEnvironment.getLocalContext();
-    return queryProfile(map.get(comment.getId()).getProfileData().getUsername());
+  public Profile getCommentAuthor(DataFetchingEnvironment dfe) {
+    Comment comment = dfe.getSource();
+    Map<String, CommentData> commentsById = dfe.getLocalContext();
+    return findProfile(commentsById.get(comment.getId()).getProfileData().getUsername());
   }
 
   @DgsData(parentType = DgsConstants.QUERY_TYPE, field = QUERY.Profile)
-  public ProfilePayload queryProfile(
-      @InputArgument("username") String username, DataFetchingEnvironment dataFetchingEnvironment) {
-    Profile profile = queryProfile(dataFetchingEnvironment.getArgument("username"));
-    return ProfilePayload.newBuilder().profile(profile).build();
+  public ProfilePayload getProfile(@InputArgument("username") String username) {
+    return ProfilePayload.newBuilder().profile(findProfile(username)).build();
   }
 
-  private Profile queryProfile(String username) {
+  private Profile findProfile(String username) {
     User current = SecurityUtil.getCurrentUser().orElse(null);
-    ProfileData profileData =
+    return toProfile(
         profileQueryService
             .findByUsername(username, current)
-            .orElseThrow(ResourceNotFoundException::new);
-    return Profile.newBuilder()
-        .username(profileData.getUsername())
-        .bio(profileData.getBio())
-        .image(profileData.getImage())
-        .following(profileData.isFollowing())
-        .build();
+            .orElseThrow(ResourceNotFoundException::new));
   }
 }

@@ -15,6 +15,7 @@ import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.UserQueryService;
 import io.spring.application.data.UserData;
 import io.spring.application.readservice.UserReadService;
+import io.spring.application.user.AuthService;
 import io.spring.application.user.UserService;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
@@ -37,6 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({
   WebSecurityConfig.class,
   UserQueryService.class,
+  AuthService.class,
   BCryptPasswordEncoder.class,
   JacksonCustomizations.class,
   SimpleMeterRegistry.class

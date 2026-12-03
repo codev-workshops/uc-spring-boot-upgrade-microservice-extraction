@@ -3,12 +3,15 @@ package io.spring.application.user;
 import io.spring.core.user.UserRepository;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import org.springframework.beans.factory.annotation.Autowired;
 
 class DuplicatedUsernameValidator
     implements ConstraintValidator<DuplicatedUsernameConstraint, String> {
 
-  @Autowired private UserRepository userRepository;
+  private final UserRepository userRepository;
+
+  DuplicatedUsernameValidator(UserRepository userRepository) {
+    this.userRepository = userRepository;
+  }
 
   @Override
   public boolean isValid(String value, ConstraintValidatorContext context) {

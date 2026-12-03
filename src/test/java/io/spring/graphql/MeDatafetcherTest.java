@@ -12,6 +12,7 @@ import io.spring.application.UserQueryService;
 import io.spring.application.data.UserData;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import io.spring.graphql.exception.AuthenticationException;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +42,7 @@ public class MeDatafetcherTest extends GraphQLTestBase {
 
   @Test
   public void should_return_current_user_with_token_from_header() {
-    login(user);
+    login(user, "abc");
     when(userQueryService.findById(eq(user.getId())))
         .thenReturn(
             Optional.of(new UserData(user.getId(), user.getEmail(), user.getUsername(), "", "")));
@@ -57,7 +58,7 @@ public class MeDatafetcherTest extends GraphQLTestBase {
 
   @Test
   public void should_throw_not_found_if_current_user_data_missing() {
-    login(user);
+    login(user, "abc");
     when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.empty());
 
     Assertions.assertThrows(
@@ -77,5 +78,17 @@ public class MeDatafetcherTest extends GraphQLTestBase {
     Assertions.assertEquals("johnjacob", result.getData().getUsername());
     Assertions.assertEquals("jwt-token", result.getData().getToken());
     Assertions.assertEquals(user, result.getLocalContext());
+  }
+
+  @Test
+  public void should_reject_authentication_without_token() {
+    login(user);
+    when(userQueryService.findById(eq(user.getId())))
+        .thenReturn(
+            Optional.of(new UserData(user.getId(), user.getEmail(), user.getUsername(), "", "")));
+
+    Assertions.assertThrows(
+        AuthenticationException.class,
+        () -> meDatafetcher.getMe("Token", mock(DataFetchingEnvironment.class)));
   }
 }

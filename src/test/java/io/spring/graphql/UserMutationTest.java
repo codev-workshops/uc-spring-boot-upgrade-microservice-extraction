@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import graphql.execution.DataFetcherResult;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.spring.api.exception.InvalidAuthenticationException;
+import io.spring.application.user.AuthService;
 import io.spring.application.user.RegisterParam;
 import io.spring.application.user.UpdateUserCommand;
 import io.spring.application.user.UserService;
@@ -47,7 +48,9 @@ public class UserMutationTest extends GraphQLTestBase {
     passwordEncoder = mock(PasswordEncoder.class);
     userService = mock(UserService.class);
     meterRegistry = new SimpleMeterRegistry();
-    userMutation = new UserMutation(userRepository, passwordEncoder, userService, meterRegistry);
+    userMutation =
+        new UserMutation(
+            new AuthService(userRepository, passwordEncoder, meterRegistry), userService);
     user = new User("john@jacob.com", "johnjacob", "encoded", "", "");
   }
 

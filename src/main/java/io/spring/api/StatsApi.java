@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/stats")
 @AllArgsConstructor
 public class StatsApi {
-  private ArticleQueryService articleQueryService;
+  private final ArticleQueryService articleQueryService;
 
   @GetMapping(path = "/trending")
   public ResponseEntity<ArticleDataList> getTrendingArticles(@AuthenticationPrincipal User user) {

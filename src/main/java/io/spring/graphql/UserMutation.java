@@ -4,16 +4,14 @@ import com.netflix.graphql.dgs.DgsComponent;
 import com.netflix.graphql.dgs.DgsData;
 import com.netflix.graphql.dgs.InputArgument;
 import graphql.execution.DataFetcherResult;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.spring.api.exception.InvalidAuthenticationException;
+import io.spring.application.user.AuthService;
 import io.spring.application.user.RegisterParam;
 import io.spring.application.user.UpdateUserCommand;
 import io.spring.application.user.UpdateUserParam;
 import io.spring.application.user.UserService;
 import io.spring.core.user.User;
-import io.spring.core.user.UserRepository;
 import io.spring.graphql.DgsConstants.MUTATION;
-import io.spring.graphql.exception.GraphQLCustomizeExceptionHandler;
+import io.spring.graphql.exception.GraphQLExceptionHandler;
 import io.spring.graphql.types.CreateUserInput;
 import io.spring.graphql.types.UpdateUserInput;
 import io.spring.graphql.types.UserPayload;
@@ -21,19 +19,13 @@ import io.spring.graphql.types.UserResult;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @DgsComponent
 @AllArgsConstructor
 public class UserMutation {
 
-  private UserRepository userRepository;
-  private PasswordEncoder encryptService;
-  private UserService userService;
-  private MeterRegistry meterRegistry;
+  private final AuthService authService;
+  private final UserService userService;
 
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.CreateUser)
   public DataFetcherResult<UserResult> createUser(@InputArgument("input") CreateUserInput input) {
@@ -44,7 +36,7 @@ public class UserMutation {
       user = userService.createUser(registerParam);
     } catch (ConstraintViolationException cve) {
       return DataFetcherResult.<UserResult>newResult()
-          .data(GraphQLCustomizeExceptionHandler.getErrorsAsData(cve))
+          .data(GraphQLExceptionHandler.getErrorsAsData(cve))
           .build();
     }
 
@@ -57,28 +49,16 @@ public class UserMutation {
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.Login)
   public DataFetcherResult<UserPayload> login(
       @InputArgument("password") String password, @InputArgument("email") String email) {
-    Optional<User> optional = userRepository.findByEmail(email);
-    if (optional.isPresent() && encryptService.matches(password, optional.get().getPassword())) {
-      meterRegistry.counter("users.login", "outcome", "success").increment();
-      return DataFetcherResult.<UserPayload>newResult()
-          .data(UserPayload.newBuilder().build())
-          .localContext(optional.get())
-          .build();
-    } else {
-      meterRegistry.counter("users.login", "outcome", "failure").increment();
-      throw new InvalidAuthenticationException();
-    }
+    return userPayload(authService.login(email, password));
   }
 
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.UpdateUser)
   public DataFetcherResult<UserPayload> updateUser(
       @InputArgument("changes") UpdateUserInput updateUserInput) {
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    if (authentication instanceof AnonymousAuthenticationToken
-        || authentication.getPrincipal() == null) {
+    Optional<User> currentUser = SecurityUtil.getCurrentUser();
+    if (currentUser.isEmpty()) {
       return null;
     }
-    io.spring.core.user.User currentUser = (io.spring.core.user.User) authentication.getPrincipal();
     UpdateUserParam param =
         UpdateUserParam.builder()
             .username(updateUserInput.getUsername())
@@ -87,11 +67,14 @@ public class UserMutation {
             .password(updateUserInput.getPassword())
             .image(updateUserInput.getImage())
             .build();
+    userService.updateUser(new UpdateUserCommand(currentUser.get(), param));
+    return userPayload(currentUser.get());
+  }
 
-    userService.updateUser(new UpdateUserCommand(currentUser, param));
+  private static DataFetcherResult<UserPayload> userPayload(User user) {
     return DataFetcherResult.<UserPayload>newResult()
         .data(UserPayload.newBuilder().build())
-        .localContext(currentUser)
+        .localContext(user)
         .build();
   }
 }

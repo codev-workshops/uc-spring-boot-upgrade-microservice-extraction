@@ -31,4 +31,11 @@ public class MyBatisArticleBookmarkRepositoryTest extends DbTestBase {
     articleBookmarkRepository.remove(articleBookmark);
     Assertions.assertFalse(articleBookmarkRepository.find("123", "456").isPresent());
   }
+
+  @Test
+  public void should_ignore_duplicate_bookmark() {
+    articleBookmarkRepository.save(new ArticleBookmark("123", "456"));
+    articleBookmarkRepository.save(new ArticleBookmark("123", "456"));
+    Assertions.assertTrue(articleBookmarkRepository.find("123", "456").isPresent());
+  }
 }

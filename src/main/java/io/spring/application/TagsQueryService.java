@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class TagsQueryService {
-  private TagReadService tagReadService;
+  private final TagReadService tagReadService;
 
   public List<String> allTags() {
     return tagReadService.all();

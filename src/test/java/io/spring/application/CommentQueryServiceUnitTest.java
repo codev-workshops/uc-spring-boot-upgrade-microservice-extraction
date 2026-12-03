@@ -12,7 +12,7 @@ import io.spring.application.CursorPager.Direction;
 import io.spring.application.data.CommentData;
 import io.spring.application.data.ProfileData;
 import io.spring.application.readservice.CommentReadService;
-import io.spring.application.readservice.UserRelationshipQueryService;
+import io.spring.application.readservice.UserRelationshipReadService;
 import io.spring.core.user.User;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,15 +27,15 @@ import org.junit.jupiter.api.Test;
 
 public class CommentQueryServiceUnitTest {
   private CommentReadService commentReadService;
-  private UserRelationshipQueryService userRelationshipQueryService;
+  private UserRelationshipReadService userRelationshipReadService;
   private CommentQueryService commentQueryService;
   private User user;
 
   @BeforeEach
   public void setUp() {
     commentReadService = mock(CommentReadService.class);
-    userRelationshipQueryService = mock(UserRelationshipQueryService.class);
-    commentQueryService = new CommentQueryService(commentReadService, userRelationshipQueryService);
+    userRelationshipReadService = mock(UserRelationshipReadService.class);
+    commentQueryService = new CommentQueryService(commentReadService, userRelationshipReadService);
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
   }
 
@@ -61,7 +61,7 @@ public class CommentQueryServiceUnitTest {
   @Test
   public void should_set_following_flag_when_comment_found() {
     when(commentReadService.findById(eq("c1"))).thenReturn(comment("c1", "author"));
-    when(userRelationshipQueryService.isUserFollowing(eq(user.getId()), eq("author")))
+    when(userRelationshipReadService.isUserFollowing(eq(user.getId()), eq("author")))
         .thenReturn(true);
 
     Optional<CommentData> result = commentQueryService.findById("c1", user);
@@ -74,7 +74,7 @@ public class CommentQueryServiceUnitTest {
   public void should_mark_followed_comment_authors_for_current_user() {
     when(commentReadService.findByArticleId(eq("article")))
         .thenReturn(new ArrayList<>(Arrays.asList(comment("c1", "a"), comment("c2", "b"))));
-    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
         .thenReturn(new HashSet<>(Collections.singletonList("b")));
 
     List<CommentData> comments = commentQueryService.findByArticleId("article", user);
@@ -91,7 +91,7 @@ public class CommentQueryServiceUnitTest {
 
     Assertions.assertEquals(1, commentQueryService.findByArticleId("article", null).size());
     Assertions.assertTrue(commentQueryService.findByArticleId("empty", user).isEmpty());
-    verify(userRelationshipQueryService, never()).followingAuthors(anyString(), anyList());
+    verify(userRelationshipReadService, never()).followingAuthors(anyString(), anyList());
   }
 
   @Test
@@ -114,7 +114,7 @@ public class CommentQueryServiceUnitTest {
         .thenReturn(
             new ArrayList<>(
                 Arrays.asList(comment("c1", "a"), comment("c2", "b"), comment("c3", "a"))));
-    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
         .thenReturn(new HashSet<>(Collections.singletonList("a")));
 
     CursorPager<CommentData> pager =
@@ -137,6 +137,6 @@ public class CommentQueryServiceUnitTest {
 
     Assertions.assertEquals(Arrays.asList("c1", "c2"), ids(pager.getData()));
     Assertions.assertFalse(pager.hasPrevious());
-    verify(userRelationshipQueryService, never()).followingAuthors(anyString(), anyList());
+    verify(userRelationshipReadService, never()).followingAuthors(anyString(), anyList());
   }
 }

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class UserQueryService {
-  private UserReadService userReadService;
+  private final UserReadService userReadService;
 
   public Optional<UserData> findById(String id) {
     return Optional.ofNullable(userReadService.findById(id));

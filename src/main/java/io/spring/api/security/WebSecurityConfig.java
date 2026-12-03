@@ -3,6 +3,8 @@ package io.spring.api.security;
 import static java.util.Arrays.asList;
 import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
+import io.spring.core.service.JwtService;
+import io.spring.core.user.UserRepository;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,8 +35,8 @@ public class WebSecurityConfig {
   }
 
   @Bean
-  public JwtTokenFilter jwtTokenFilter() {
-    return new JwtTokenFilter();
+  public JwtTokenFilter jwtTokenFilter(UserRepository userRepository, JwtService jwtService) {
+    return new JwtTokenFilter(userRepository, jwtService);
   }
 
   @Bean
@@ -43,7 +45,8 @@ public class WebSecurityConfig {
   }
 
   @Bean
-  public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtTokenFilter jwtTokenFilter)
+      throws Exception {
 
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(Customizer.withDefaults())
@@ -90,7 +93,7 @@ public class WebSecurityConfig {
                     .anyRequest()
                     .authenticated());
 
-    http.addFilterBefore(jwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+    http.addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class);
     http.addFilterBefore(correlationIdFilter, JwtTokenFilter.class);
     return http.build();
   }

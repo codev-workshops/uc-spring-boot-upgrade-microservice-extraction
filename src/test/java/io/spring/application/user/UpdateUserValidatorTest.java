@@ -15,7 +15,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 public class UpdateUserValidatorTest {
   private UserRepository userRepository;
@@ -27,8 +26,7 @@ public class UpdateUserValidatorTest {
   @BeforeEach
   public void setUp() {
     userRepository = mock(UserRepository.class);
-    validator = new UpdateUserValidator();
-    ReflectionTestUtils.setField(validator, "userRepository", userRepository);
+    validator = new UpdateUserValidator(userRepository);
     context = mock(ConstraintValidatorContext.class, RETURNS_DEEP_STUBS);
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     other = new User("other@test.com", "other", "123", "", "");
