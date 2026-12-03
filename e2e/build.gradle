@@ -8,6 +8,8 @@ sourceCompatibility = '11'
 targetCompatibility = '11'
 
 repositories {
+    // Google's Maven Central mirror first: CI runners often get HTTP 429 from Central.
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
     mavenCentral()
 }
 
