@@ -1,19 +1,16 @@
 # Build the schema.
+# Articles, tags and favorites are served by articles-service; this schema covers users,
+# profiles and comments only.
 type Query {
-    article(slug: String!): Article
-    articles(
+    me: User
+    profile(username: String!): ProfilePayload
+    comments(
+        slug: String!,
         first: Int,
         after: String,
         last: Int,
-        before: String,
-        authoredBy: String
-        favoritedBy: String
-        withTag: String
-    ): ArticlesConnection
-    me: User
-    feed(first: Int, after: String, last: Int, before: String): ArticlesConnection
-    profile(username: String!): ProfilePayload
-    tags: [String]
+        before: String
+    ): CommentsConnection
 }
 
 union UserResult = UserPayload | Error
@@ -26,13 +23,6 @@ type Mutation {
     followUser(username: String!): ProfilePayload
     unfollowUser(username: String!): ProfilePayload
 
-    ### Article
-    createArticle(input: CreateArticleInput!): ArticlePayload
-    updateArticle(slug: String!, changes: UpdateArticleInput!): ArticlePayload
-    favoriteArticle(slug: String!): ArticlePayload
-    unfavoriteArticle(slug: String!): ArticlePayload
-    deleteArticle(slug: String!): DeletionStatus
-
     ### Comment
     addComment(slug: String!, body: String!): CommentPayload
     deleteComment(slug: String!, id: ID!): DeletionStatus
@@ -43,36 +33,10 @@ schema {
     mutation: Mutation
 }
 
-### Articles
-type Article {
-    author: Profile!
-    body: String!
-    comments(first: Int, after: String, last: Int, before: String): CommentsConnection
-    createdAt: String!
-    description: String!
-    favorited: Boolean!
-    favoritesCount: Int!
-    slug: String!
-    tagList: [String],
-    title: String!
-    updatedAt: String!
-}
-
-type ArticleEdge {
-    cursor: String!
-    node: Article
-}
-
-type ArticlesConnection {
-    edges: [ArticleEdge]
-    pageInfo: PageInfo!
-}
-
 ### Comments
 type Comment {
     id: ID!
     author: Profile!
-    article: Article!
     body: String!
     createdAt: String!
     updatedAt: String!
@@ -105,9 +69,6 @@ type Profile {
     bio: String
     following: Boolean!
     image: String
-    articles(first: Int, after: String, last: Int, before: String): ArticlesConnection
-    favorites(first: Int, after: String, last: Int, before: String): ArticlesConnection
-    feed(first: Int, after: String, last: Int, before: String): ArticlesConnection
 }
 
 ### User
@@ -132,23 +93,6 @@ type ErrorItem {
 ## Mutations
 
 # Input types.
-input UpdateArticleInput {
-    body: String
-    description: String
-    title: String
-}
-
-input CreateArticleInput {
-    body: String!
-    description: String!
-    tagList: [String]
-    title: String!
-}
-
-type ArticlePayload {
-    article: Article
-}
-
 type CommentPayload {
     comment: Comment
 }

@@ -1,0 +1,36 @@
+// Cross-service smoke tests. Needs Docker and both boot jars:
+//   ./gradlew bootJar && (cd articles-service && ./gradlew bootJar) && ./gradlew -p e2e test
+plugins {
+    id 'java'
+}
+
+sourceCompatibility = '11'
+targetCompatibility = '11'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.testcontainers:testcontainers-bom:1.16.3')
+    testImplementation 'org.testcontainers:testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'io.rest-assured:rest-assured:4.4.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.2'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:1.7.36'
+}
+
+test {
+    useJUnitPlatform()
+    def monolithJar = fileTree("${rootDir}/../build/libs") { include '*-SNAPSHOT.jar' }
+    def articlesJar = fileTree("${rootDir}/../articles-service/build/libs") { include '*-SNAPSHOT.jar' }
+    doFirst {
+        systemProperty 'monolith.jar', monolithJar.singleFile.absolutePath
+        systemProperty 'articles.jar', articlesJar.singleFile.absolutePath
+        systemProperty 'gateway.conf', file("${rootDir}/../gateway/nginx.conf").absolutePath
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
+}

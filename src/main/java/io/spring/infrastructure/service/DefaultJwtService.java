@@ -32,6 +32,7 @@ public class DefaultJwtService implements JwtService {
   public String toToken(User user) {
     return Jwts.builder()
         .setSubject(user.getId())
+        .claim("username", user.getUsername())
         .setExpiration(expireTimeFromNow())
         .signWith(signingKey)
         .compact();

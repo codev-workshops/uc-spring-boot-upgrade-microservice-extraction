@@ -10,15 +10,17 @@ import static org.mockito.Mockito.when;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
+import io.spring.application.ArticleLookupService;
 import io.spring.application.CommentQueryService;
 import io.spring.application.data.CommentData;
 import io.spring.application.data.ProfileData;
-import io.spring.core.article.Article;
-import io.spring.core.article.ArticleRepository;
 import io.spring.core.comment.Comment;
 import io.spring.core.comment.CommentRepository;
 import io.spring.core.user.User;
+import io.spring.infrastructure.client.ArticleServiceUnavailableException;
+import io.spring.infrastructure.client.ArticleSummary;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -34,12 +36,12 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({WebSecurityConfig.class, JacksonCustomizations.class})
 public class CommentsApiTest extends TestWithCurrentUser {
 
-  @MockBean private ArticleRepository articleRepository;
+  @MockBean private ArticleLookupService articleLookupService;
 
   @MockBean private CommentRepository commentRepository;
   @MockBean private CommentQueryService commentQueryService;
 
-  private Article article;
+  private ArticleSummary article;
   private CommentData commentData;
   private Comment comment;
   @Autowired private MockMvc mvc;
@@ -48,8 +50,8 @@ public class CommentsApiTest extends TestWithCurrentUser {
   public void setUp() throws Exception {
     RestAssuredMockMvc.mockMvc(mvc);
     super.setUp();
-    article = new Article("title", "desc", "body", Arrays.asList("test", "java"), user.getId());
-    when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
+    article = new ArticleSummary(true, "article-id", "test-slug", user.getId());
+    when(articleLookupService.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
     comment = new Comment("comment", user.getId(), article.getId());
     commentData =
         new CommentData(
@@ -161,5 +163,37 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .delete("/articles/{slug}/comments/{id}", article.getSlug(), comment.getId())
         .then()
         .statusCode(403);
+  }
+
+  @Test
+  public void should_get_404_when_creating_comment_on_missing_article() throws Exception {
+    when(articleLookupService.findBySlug(eq("missing"))).thenReturn(Optional.empty());
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(commentParam())
+        .when()
+        .post("/articles/{slug}/comments", "missing")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  public void should_fail_closed_with_503_when_article_service_is_unavailable() throws Exception {
+    when(articleLookupService.findBySlug(eq(article.getSlug())))
+        .thenThrow(new ArticleServiceUnavailableException("article service is unavailable", null));
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(commentParam())
+        .when()
+        .post("/articles/{slug}/comments", article.getSlug())
+        .then()
+        .statusCode(503)
+        .body("errors.article[0]", equalTo("article service is unavailable"));
+  }
+
+  private static Map<String, Object> commentParam() {
+    return Collections.singletonMap("comment", Collections.singletonMap("body", "content"));
   }
 }

@@ -6,10 +6,9 @@ import com.netflix.graphql.dgs.InputArgument;
 import graphql.execution.DataFetcherResult;
 import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
+import io.spring.application.ArticleLookupService;
 import io.spring.application.CommentQueryService;
 import io.spring.application.data.CommentData;
-import io.spring.core.article.Article;
-import io.spring.core.article.ArticleRepository;
 import io.spring.core.comment.Comment;
 import io.spring.core.comment.CommentRepository;
 import io.spring.core.service.AuthorizationService;
@@ -18,13 +17,14 @@ import io.spring.graphql.DgsConstants.MUTATION;
 import io.spring.graphql.exception.AuthenticationException;
 import io.spring.graphql.types.CommentPayload;
 import io.spring.graphql.types.DeletionStatus;
+import io.spring.infrastructure.client.ArticleSummary;
 import lombok.AllArgsConstructor;
 
 @DgsComponent
 @AllArgsConstructor
 public class CommentMutation {
 
-  private ArticleRepository articleRepository;
+  private ArticleLookupService articleLookupService;
   private CommentRepository commentRepository;
   private CommentQueryService commentQueryService;
 
@@ -32,8 +32,8 @@ public class CommentMutation {
   public DataFetcherResult<CommentPayload> createComment(
       @InputArgument("slug") String slug, @InputArgument("body") String body) {
     User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+    ArticleSummary article =
+        articleLookupService.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
     Comment comment = new Comment(body, user.getId(), article.getId());
     commentRepository.save(comment);
     CommentData commentData =
@@ -51,13 +51,13 @@ public class CommentMutation {
       @InputArgument("slug") String slug, @InputArgument("id") String commentId) {
     User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
 
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+    ArticleSummary article =
+        articleLookupService.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
     return commentRepository
         .findById(article.getId(), commentId)
         .map(
             comment -> {
-              if (!AuthorizationService.canWriteComment(user, article, comment)) {
+              if (!AuthorizationService.canWriteComment(user, article.getAuthorId(), comment)) {
                 throw new NoAuthorizationException();
               }
               commentRepository.remove(comment);

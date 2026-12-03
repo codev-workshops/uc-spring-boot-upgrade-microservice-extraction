@@ -60,6 +60,19 @@ The application includes seed data with sample users, articles, tags, comments, 
 - 6 article favorites
 - 4 follow relationships between users
 
+# Architecture: monolith + articles-service
+
+Articles, tags and favorites are served by the standalone [`articles-service`](articles-service/) (port 8081, own SQLite DB). The monolith (port 8080) keeps users, profiles, follows and comments. The services talk over token-guarded, versioned `/internal/v1` REST APIs with Resilience4j circuit breakers, retries and timeouts. See [AGENTS.md](AGENTS.md) for the boundary, contracts and cutover steps.
+
+Run the composed stack (nginx gateway on 8080, so the frontend keeps `http://localhost:8080`):
+
+```bash
+./gradlew bootJar && (cd articles-service && ./gradlew bootJar)
+docker compose up --build
+```
+
+Cross-service E2E tests (Docker required): `./gradlew -p e2e test`.
+
 # Getting started
 
 ## Backend (Spring Boot)

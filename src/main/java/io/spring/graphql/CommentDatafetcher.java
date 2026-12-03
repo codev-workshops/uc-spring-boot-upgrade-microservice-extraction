@@ -7,22 +7,22 @@ import com.netflix.graphql.dgs.InputArgument;
 import graphql.execution.DataFetcherResult;
 import graphql.relay.DefaultConnectionCursor;
 import graphql.relay.DefaultPageInfo;
+import io.spring.api.exception.ResourceNotFoundException;
+import io.spring.application.ArticleLookupService;
 import io.spring.application.CommentQueryService;
 import io.spring.application.CursorPageParameter;
 import io.spring.application.CursorPager;
 import io.spring.application.CursorPager.Direction;
 import io.spring.application.DateTimeCursor;
-import io.spring.application.data.ArticleData;
 import io.spring.application.data.CommentData;
 import io.spring.core.user.User;
-import io.spring.graphql.DgsConstants.ARTICLE;
 import io.spring.graphql.DgsConstants.COMMENTPAYLOAD;
-import io.spring.graphql.types.Article;
+import io.spring.graphql.DgsConstants.QUERY;
 import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.CommentEdge;
 import io.spring.graphql.types.CommentsConnection;
+import io.spring.infrastructure.client.ArticleSummary;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import org.joda.time.format.ISODateTimeFormat;
@@ -31,6 +31,7 @@ import org.joda.time.format.ISODateTimeFormat;
 @AllArgsConstructor
 public class CommentDatafetcher {
   private CommentQueryService commentQueryService;
+  private ArticleLookupService articleLookupService;
 
   @DgsData(parentType = COMMENTPAYLOAD.TYPE_NAME, field = COMMENTPAYLOAD.Comment)
   public DataFetcherResult<Comment> getComment(DgsDataFetchingEnvironment dfe) {
@@ -47,8 +48,9 @@ public class CommentDatafetcher {
         .build();
   }
 
-  @DgsData(parentType = ARTICLE.TYPE_NAME, field = ARTICLE.Comments)
+  @DgsData(parentType = DgsConstants.QUERY_TYPE, field = QUERY.Comments)
   public DataFetcherResult<CommentsConnection> articleComments(
+      @InputArgument("slug") String slug,
       @InputArgument("first") Integer first,
       @InputArgument("after") String after,
       @InputArgument("last") Integer last,
@@ -60,21 +62,20 @@ public class CommentDatafetcher {
     }
 
     User current = SecurityUtil.getCurrentUser().orElse(null);
-    Article article = dfe.getSource();
-    Map<String, ArticleData> map = dfe.getLocalContext();
-    ArticleData articleData = map.get(article.getSlug());
+    ArticleSummary article =
+        articleLookupService.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
 
     CursorPager<CommentData> comments;
     if (first != null) {
       comments =
           commentQueryService.findByArticleIdWithCursor(
-              articleData.getId(),
+              article.getId(),
               current,
               new CursorPageParameter<>(DateTimeCursor.parse(after), first, Direction.NEXT));
     } else {
       comments =
           commentQueryService.findByArticleIdWithCursor(
-              articleData.getId(),
+              article.getId(),
               current,
               new CursorPageParameter<>(DateTimeCursor.parse(before), last, Direction.PREV));
     }
