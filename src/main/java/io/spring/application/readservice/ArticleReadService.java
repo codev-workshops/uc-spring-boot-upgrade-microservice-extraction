@@ -34,6 +34,10 @@ public interface ArticleReadService {
 
   int countFeedSize(@Param("authors") List<String> authors);
 
+  List<String> findBookmarkedArticleIds(@Param("userId") String userId, @Param("page") Page page);
+
+  int countBookmarkedArticles(@Param("userId") String userId);
+
   List<String> findArticlesWithCursor(
       @Param("tag") String tag,
       @Param("author") String author,

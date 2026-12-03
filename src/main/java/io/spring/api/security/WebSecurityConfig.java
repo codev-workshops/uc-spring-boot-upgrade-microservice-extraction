@@ -68,6 +68,8 @@ public class WebSecurityConfig {
                     .permitAll()
                     .requestMatchers(antMatcher(HttpMethod.GET, "/articles/feed"))
                     .authenticated()
+                    .requestMatchers(antMatcher(HttpMethod.GET, "/articles/bookmarked"))
+                    .authenticated()
                     .requestMatchers(
                         antMatcher(HttpMethod.POST, "/users"),
                         antMatcher(HttpMethod.POST, "/users/login"))

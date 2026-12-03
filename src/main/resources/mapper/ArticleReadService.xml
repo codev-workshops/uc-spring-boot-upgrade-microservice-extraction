@@ -104,6 +104,20 @@
             #{id}
         </foreach>
     </select>
+    <select id="findBookmarkedArticleIds" resultMap="articleId">
+        select
+        AB.article_id articleId
+        from article_bookmarks AB
+        join articles A on A.id = AB.article_id
+        where AB.user_id = #{userId}
+        order by AB.created_at desc
+        limit #{page.limit} offset #{page.offset}
+    </select>
+    <select id="countBookmarkedArticles" resultType="java.lang.Integer">
+        select count(1) from article_bookmarks AB
+        join articles A on A.id = AB.article_id
+        where AB.user_id = #{userId}
+    </select>
     <select id="findArticlesWithCursor" resultType="java.lang.String">
         <include refid="selectArticleIds" />
         <where>
