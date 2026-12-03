@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  monolith:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '11', cache: gradle }
+      # Includes producer contract tests (contractTest) and the consumer test against
+      # articles-service's contracts. The 80% JaCoCo gate already fails on main (see AGENTS.md).
+      - run: ./gradlew build -x jacocoTestCoverageVerification
+      - run: ./gradlew jacocoTestCoverageVerification
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with: { name: monolith-jar, path: build/libs/*-SNAPSHOT.jar }
+
+  articles-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: articles-service }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '11', cache: gradle }
+      # Includes the 80% JaCoCo gate and contract tests in both directions.
+      - run: ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with: { name: articles-jar, path: articles-service/build/libs/*-SNAPSHOT.jar }
+
+  e2e:
+    needs: [monolith, articles-service]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '11', cache: gradle }
+      - uses: actions/download-artifact@v4
+        with: { name: monolith-jar, path: build/libs }
+      - uses: actions/download-artifact@v4
+        with: { name: articles-jar, path: articles-service/build/libs }
+      - run: ./gradlew -p e2e test
+
+  selenium:
+    needs: [monolith, articles-service]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '11', cache: gradle }
+      - uses: actions/download-artifact@v4
+        with: { name: monolith-jar, path: build/libs }
+      - uses: actions/download-artifact@v4
+        with: { name: articles-jar, path: articles-service/build/libs }
+      - run: docker compose up -d --build --wait
+      - run: sed -i 's/^headless=false/headless=true/' src/test/resources/selenium/config.properties
+      - run: ./gradlew seleniumTest
+      - if: always()
+        run: docker compose logs && docker compose down

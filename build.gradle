@@ -5,6 +5,7 @@ plugins {
     id "com.netflix.dgs.codegen" version "5.0.6"
     id "com.diffplug.spotless" version "6.2.1"
     id 'jacoco'
+    id 'org.springframework.cloud.contract' version '3.1.1'
 }
 
 version = '0.0.1-SNAPSHOT'
@@ -15,7 +16,7 @@ spotless {
     java {
         target project.fileTree(project.rootDir) {
             include '**/*.java'
-            exclude 'build/generated/**/*.*', 'build/generated-examples/**/*.*'
+            exclude 'build/**', 'articles-service/**', 'e2e/build/**', 'frontend/**'
         }
         googleJavaFormat()
     }
@@ -49,6 +50,24 @@ repositories {
     mavenCentral()
 }
 
+ext {
+    resilience4jVersion = '1.7.0'
+    springCloudVersion = '2021.0.1'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+contracts {
+    testFramework = org.springframework.cloud.contract.verifier.config.TestFramework.JUNIT5
+    testMode = 'MockMvc'
+    baseClassForTests = 'io.spring.contract.ContractVerifierBase'
+    contractsDslDir = file("${projectDir}/src/test/resources/contracts")
+}
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
@@ -69,6 +88,14 @@ dependencies {
     implementation 'joda-time:joda-time:2.10.13'
     implementation 'org.xerial:sqlite-jdbc:3.36.0.3'
 
+    // Resilient calls to articles-service
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation "io.github.resilience4j:resilience4j-spring-boot2:${resilience4jVersion}"
+    implementation "io.github.resilience4j:resilience4j-reactor:${resilience4jVersion}"
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
@@ -80,6 +107,9 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:2.2.2'
     testImplementation 'org.mockito:mockito-inline:4.0.0'
+    testImplementation 'com.github.tomakehurst:wiremock-jre8-standalone:2.32.0'
+    testImplementation 'org.springframework.cloud:spring-cloud-starter-contract-verifier'
+    testImplementation 'org.springframework.cloud:spring-cloud-starter-contract-stub-runner'
     
     // Selenium E2E testing
     testImplementation 'org.seleniumhq.selenium:selenium-java:4.15.0'
@@ -93,6 +123,8 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// Exclude Selenium tests from JUnit test task
 	exclude 'io/spring/selenium/**'
+	// Consumer contract tests read articles-service's producer contracts from its source tree.
+	systemProperty 'articles.contracts.dir', file("${projectDir}/articles-service/src/test/resources/contracts").absolutePath
 	finalizedBy jacocoTestReport
 }
 

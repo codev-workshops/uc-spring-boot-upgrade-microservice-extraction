@@ -1,0 +1,39 @@
+// Cross-service smoke tests. Needs Docker and both boot jars:
+//   ./gradlew bootJar && (cd articles-service && ./gradlew bootJar) && ./gradlew -p e2e test
+plugins {
+    id 'java'
+}
+
+sourceCompatibility = '11'
+targetCompatibility = '11'
+
+repositories {
+    // Google's Maven Central mirror first: CI runners often get HTTP 429 from Central.
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.testcontainers:testcontainers-bom:1.21.4')
+    testImplementation 'org.testcontainers:testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'io.rest-assured:rest-assured:4.4.0'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.13.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.2'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:1.7.36'
+}
+
+test {
+    useJUnitPlatform()
+    def monolithJar = fileTree("${rootDir}/../build/libs") { include '*-SNAPSHOT.jar' }
+    def articlesJar = fileTree("${rootDir}/../articles-service/build/libs") { include '*-SNAPSHOT.jar' }
+    doFirst {
+        systemProperty 'monolith.jar', monolithJar.singleFile.absolutePath
+        systemProperty 'articles.jar', articlesJar.singleFile.absolutePath
+        systemProperty 'gateway.conf', file("${rootDir}/../gateway/nginx.conf").absolutePath
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
+}

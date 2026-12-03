@@ -2,6 +2,7 @@ package io.spring.api.security;
 
 import static java.util.Arrays.asList;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,6 +26,12 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
   @Bean
   public JwtTokenFilter jwtTokenFilter() {
     return new JwtTokenFilter();
+  }
+
+  @Bean
+  public InternalApiTokenFilter internalApiTokenFilter(
+      @Value("${internal.token}") String internalToken) {
+    return new InternalApiTokenFilter(internalToken);
   }
 
   @Bean
@@ -52,15 +59,21 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         .permitAll()
         .antMatchers("/graphql")
         .permitAll()
-        .antMatchers(HttpMethod.GET, "/articles/feed")
-        .authenticated()
+        .antMatchers("/actuator/health/**", "/actuator/health", "/actuator/prometheus")
+        .permitAll()
+        // Guarded by InternalApiTokenFilter (service token), not by end-user JWTs.
+        .antMatchers("/internal/**")
+        .permitAll()
         .antMatchers(HttpMethod.POST, "/users", "/users/login")
         .permitAll()
-        .antMatchers(HttpMethod.GET, "/articles/**", "/profiles/**", "/tags")
+        .antMatchers(HttpMethod.GET, "/articles/**", "/profiles/**")
         .permitAll()
         .anyRequest()
         .authenticated();
 
+    http.addFilterBefore(
+        getApplicationContext().getBean(InternalApiTokenFilter.class),
+        UsernamePasswordAuthenticationFilter.class);
     http.addFilterBefore(jwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
   }
 

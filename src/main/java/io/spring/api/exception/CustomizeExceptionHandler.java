@@ -2,8 +2,10 @@ package io.spring.api.exception;
 
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
+import io.spring.infrastructure.client.ArticleServiceUnavailableException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -45,6 +47,15 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
     headers.setContentType(MediaType.APPLICATION_JSON);
 
     return handleExceptionInternal(e, error, headers, UNPROCESSABLE_ENTITY, request);
+  }
+
+  @ExceptionHandler(ArticleServiceUnavailableException.class)
+  public ResponseEntity<Object> handleArticleServiceUnavailable(
+      ArticleServiceUnavailableException e, WebRequest request) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(
+            Collections.singletonMap(
+                "errors", Collections.singletonMap("article", new String[] {e.getMessage()})));
   }
 
   @ExceptionHandler(InvalidAuthenticationException.class)

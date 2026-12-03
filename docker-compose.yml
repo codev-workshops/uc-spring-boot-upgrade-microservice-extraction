@@ -1,0 +1,36 @@
+# Composed deployment: gateway (:8080) -> monolith + articles-service.
+# Build jars first: ./gradlew bootJar && (cd articles-service && ./gradlew bootJar)
+services:
+  monolith:
+    build: .
+    environment:
+      ARTICLES_SERVICE_BASE_URL: http://articles-service:8081
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      JWT_SECRET: ${JWT_SECRET:-nRvyYC4soFxBdZ-F-5Nnzz5USXstR1YylsTd-mA0aKtI9HUlriGrtkf-TiuDapkLiUCogO3JOK7kwZisrHp6wA}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || curl -fs http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 30
+  articles-service:
+    build: ./articles-service
+    ports:
+      - "8081:8081"
+    environment:
+      MONOLITH_BASE_URL: http://monolith:8080
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      JWT_SECRET: ${JWT_SECRET:-nRvyYC4soFxBdZ-F-5Nnzz5USXstR1YylsTd-mA0aKtI9HUlriGrtkf-TiuDapkLiUCogO3JOK7kwZisrHp6wA}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || curl -fs http://localhost:8081/actuator/health"]
+      interval: 5s
+      retries: 30
+  gateway:
+    image: nginx:1.25-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      monolith:
+        condition: service_healthy
+      articles-service:
+        condition: service_healthy
