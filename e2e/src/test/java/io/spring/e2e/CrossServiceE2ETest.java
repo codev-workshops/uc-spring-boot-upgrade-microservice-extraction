@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import java.nio.file.Paths;
@@ -45,8 +46,6 @@ class CrossServiceE2ETest {
       service("articles.jar", 8081, "articles-service")
           .withEnv("MONOLITH_BASE_URL", "http://monolith:8080")
           .withEnv("ARTICLES_DB_URL", "jdbc:sqlite:/tmp/articles.db")
-          .withEnv("USER_SERVICE_TIMEOUT", "1s")
-          .withEnv("USER_SERVICE_RETRY_ATTEMPTS", "2")
           .withEnv("USER_SERVICE_CB_WINDOW", "4")
           .withEnv("USER_SERVICE_CB_MIN_CALLS", "4")
           .withEnv("USER_SERVICE_CB_OPEN_WAIT", "5m");
@@ -91,6 +90,7 @@ class CrossServiceE2ETest {
 
   @BeforeAll
   static void seed() {
+    RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
     gateway = "http://" + GATEWAY.getHost() + ":" + GATEWAY.getMappedPort(8080);
     authorToken = register("author");
     readerToken = register("reader");
@@ -184,7 +184,7 @@ class CrossServiceE2ETest {
   void articles_degrade_and_circuit_opens_when_monolith_is_down() {
     MONOLITH.stop();
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 8; i++) {
       given()
           .baseUri(gateway)
           .get("/articles")
@@ -195,8 +195,9 @@ class CrossServiceE2ETest {
     }
 
     String articles = "http://" + ARTICLES.getHost() + ":" + ARTICLES.getMappedPort(8081);
-    JsonPath breakers = given().baseUri(articles).get("/actuator/circuitbreakers").jsonPath();
-    assertEquals("OPEN", breakers.getString("circuitBreakers.userService.state"));
+    JsonPath health = given().baseUri(articles).get("/actuator/health").jsonPath();
+    assertEquals(
+        "OPEN", health.getString("components.circuitBreakers.details.userService.details.state"));
   }
 
   private static String register(String username) {
