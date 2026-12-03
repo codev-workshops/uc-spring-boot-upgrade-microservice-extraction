@@ -4,6 +4,7 @@ import io.spring.core.favorite.ArticleFavorite;
 import io.spring.core.favorite.ArticleFavoriteRepository;
 import io.spring.infrastructure.mybatis.mapper.ArticleFavoriteMapper;
 import java.util.Optional;
+import org.joda.time.DateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -19,7 +20,7 @@ public class MyBatisArticleFavoriteRepository implements ArticleFavoriteReposito
   @Override
   public void save(ArticleFavorite articleFavorite) {
     if (mapper.find(articleFavorite.getArticleId(), articleFavorite.getUserId()) == null) {
-      mapper.insert(articleFavorite);
+      mapper.insert(articleFavorite, DateTime.now());
     }
   }
 

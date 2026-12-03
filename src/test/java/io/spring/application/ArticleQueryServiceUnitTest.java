@@ -12,6 +12,7 @@ import io.spring.application.CursorPager.Direction;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
 import io.spring.application.data.ArticleFavoriteCount;
+import io.spring.application.data.ArticleStatsData;
 import io.spring.application.data.ProfileData;
 import io.spring.application.readservice.ArticleFavoritesReadService;
 import io.spring.application.readservice.ArticleReadService;
@@ -287,6 +288,69 @@ public class ArticleQueryServiceUnitTest {
     Assertions.assertTrue(list.getArticleDatas().isEmpty());
     Assertions.assertEquals(3, list.getCount());
     verify(articleReadService, never()).findArticles(anyList());
+  }
+
+  @Test
+  public void should_return_empty_stats_when_slug_not_found() {
+    when(articleReadService.findArticleStats(eq("missing"))).thenReturn(null);
+
+    Assertions.assertFalse(articleQueryService.findStatsBySlug("missing").isPresent());
+  }
+
+  @Test
+  public void should_return_article_stats_with_days_since_published() {
+    ArticleStatsData stats = new ArticleStatsData(12, 4, 2, 0, DateTime.now().minusDays(5));
+    when(articleReadService.findArticleStats(eq("slug-a1"))).thenReturn(stats);
+
+    Optional<ArticleStatsData> result = articleQueryService.findStatsBySlug("slug-a1");
+
+    Assertions.assertTrue(result.isPresent());
+    Assertions.assertEquals(12, result.get().getViewCount());
+    Assertions.assertEquals(4, result.get().getFavoritesCount());
+    Assertions.assertEquals(2, result.get().getCommentCount());
+    Assertions.assertEquals(5, result.get().getDaysSincePublished());
+  }
+
+  @Test
+  public void should_return_trending_articles_in_trending_order() {
+    when(articleReadService.findTrendingArticleIds(any(DateTime.class)))
+        .thenReturn(new ArrayList<>(Arrays.asList("a2", "a1")));
+    when(articleReadService.findArticles(eq(Arrays.asList("a2", "a1"))))
+        .thenReturn(new ArrayList<>(Arrays.asList(article("a1", "x"), article("a2", "y"))));
+    stubFavoriteCounts(Collections.singletonMap("a2", 5));
+    when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
+        .thenReturn(new HashSet<>(Collections.singletonList("a2")));
+    when(userRelationshipQueryService.followingAuthors(eq(user.getId()), anyList()))
+        .thenReturn(new HashSet<>(Collections.singletonList("y")));
+
+    ArticleDataList list = articleQueryService.findTrendingArticles(user);
+
+    Assertions.assertEquals(Arrays.asList("a2", "a1"), ids(list.getArticleDatas()));
+    Assertions.assertEquals(2, list.getCount());
+    Assertions.assertEquals(5, list.getArticleDatas().get(0).getFavoritesCount());
+    Assertions.assertTrue(list.getArticleDatas().get(0).isFavorited());
+    Assertions.assertTrue(list.getArticleDatas().get(0).getProfileData().isFollowing());
+  }
+
+  @Test
+  public void should_return_empty_trending_articles_when_no_recent_favorites() {
+    when(articleReadService.findTrendingArticleIds(any(DateTime.class)))
+        .thenReturn(new ArrayList<>());
+
+    ArticleDataList list = articleQueryService.findTrendingArticles(null);
+
+    Assertions.assertTrue(list.getArticleDatas().isEmpty());
+    Assertions.assertEquals(0, list.getCount());
+    verify(articleReadService, never()).findArticles(anyList());
+  }
+
+  @Test
+  public void should_record_article_view_for_user_and_anonymous() {
+    articleQueryService.recordView("a1", user);
+    articleQueryService.recordView("a1", null);
+
+    verify(articleReadService).insertArticleView(eq("a1"), eq(user.getId()), any(DateTime.class));
+    verify(articleReadService).insertArticleView(eq("a1"), isNullString(), any(DateTime.class));
   }
 
   private void stubFavoriteCounts(Map<String, Integer> counts) {

@@ -3,9 +3,11 @@ package io.spring.application.readservice;
 import io.spring.application.CursorPageParameter;
 import io.spring.application.Page;
 import io.spring.application.data.ArticleData;
+import io.spring.application.data.ArticleStatsData;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.joda.time.DateTime;
 
 @Mapper
 public interface ArticleReadService {
@@ -43,4 +45,13 @@ public interface ArticleReadService {
       @Param("author") String author,
       @Param("favoritedBy") String favoritedBy,
       @Param("page") CursorPageParameter page);
+
+  ArticleStatsData findArticleStats(@Param("slug") String slug);
+
+  List<String> findTrendingArticleIds(@Param("since") DateTime since);
+
+  void insertArticleView(
+      @Param("articleId") String articleId,
+      @Param("userId") String userId,
+      @Param("viewedAt") DateTime viewedAt);
 }

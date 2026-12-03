@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toList;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
 import io.spring.application.data.ArticleFavoriteCount;
+import io.spring.application.data.ArticleStatsData;
 import io.spring.application.readservice.ArticleFavoritesReadService;
 import io.spring.application.readservice.ArticleReadService;
 import io.spring.application.readservice.UserRelationshipQueryService;
@@ -138,6 +139,35 @@ public class ArticleQueryService {
       fillExtraInfo(orderedArticles, user);
       return new ArticleDataList(orderedArticles, count);
     }
+  }
+
+  public Optional<ArticleStatsData> findStatsBySlug(String slug) {
+    ArticleStatsData stats = articleReadService.findArticleStats(slug);
+    if (stats == null) {
+      return Optional.empty();
+    }
+    stats.computeDaysSincePublished(DateTime.now());
+    return Optional.of(stats);
+  }
+
+  public ArticleDataList findTrendingArticles(User user) {
+    List<String> articleIds =
+        articleReadService.findTrendingArticleIds(DateTime.now().minusDays(7));
+    if (articleIds.isEmpty()) {
+      return new ArticleDataList(new ArrayList<>(), 0);
+    }
+    List<ArticleData> articles = articleReadService.findArticles(articleIds);
+    Map<String, ArticleData> articleById = new HashMap<>();
+    articles.forEach(articleData -> articleById.put(articleData.getId(), articleData));
+    List<ArticleData> orderedArticles =
+        articleIds.stream().map(articleById::get).filter(Objects::nonNull).collect(toList());
+    fillExtraInfo(orderedArticles, user);
+    return new ArticleDataList(orderedArticles, orderedArticles.size());
+  }
+
+  public void recordView(String articleId, User user) {
+    articleReadService.insertArticleView(
+        articleId, user != null ? user.getId() : null, DateTime.now());
   }
 
   private void fillExtraInfo(List<ArticleData> articles, User currentUser) {
