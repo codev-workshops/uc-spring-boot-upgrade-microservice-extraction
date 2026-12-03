@@ -1,76 +1,150 @@
 package io.spring.application.comment;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import io.spring.application.CommentQueryService;
+import io.spring.application.CursorPageParameter;
+import io.spring.application.CursorPager;
+import io.spring.application.CursorPager.Direction;
 import io.spring.application.data.CommentData;
-import io.spring.core.article.Article;
-import io.spring.core.article.ArticleRepository;
-import io.spring.core.comment.Comment;
-import io.spring.core.comment.CommentRepository;
-import io.spring.core.user.FollowRelation;
+import io.spring.application.data.UserData;
 import io.spring.core.user.User;
-import io.spring.core.user.UserRepository;
-import io.spring.infrastructure.DbTestBase;
-import io.spring.infrastructure.repository.MyBatisArticleRepository;
-import io.spring.infrastructure.repository.MyBatisCommentRepository;
-import io.spring.infrastructure.repository.MyBatisUserRepository;
+import io.spring.infrastructure.comments.CommentsServiceClient;
+import io.spring.infrastructure.comments.RemoteComment;
+import io.spring.infrastructure.mybatis.readservice.UserReadService;
+import io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.Assertions;
+import org.joda.time.DateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 
-@Import({
-  MyBatisCommentRepository.class,
-  MyBatisUserRepository.class,
-  CommentQueryService.class,
-  MyBatisArticleRepository.class
-})
-public class CommentQueryServiceTest extends DbTestBase {
-  @Autowired private CommentRepository commentRepository;
+public class CommentQueryServiceTest {
+  private CommentsServiceClient client;
+  private UserReadService userReadService;
+  private UserRelationshipQueryService relationshipQueryService;
+  private CommentQueryService commentQueryService;
 
-  @Autowired private UserRepository userRepository;
-
-  @Autowired private CommentQueryService commentQueryService;
-
-  @Autowired private ArticleRepository articleRepository;
-
-  private User user;
+  private User viewer;
+  private UserData author;
 
   @BeforeEach
   public void setUp() {
-    user = new User("aisensiy@test.com", "aisensiy", "123", "", "");
-    userRepository.save(user);
+    client = mock(CommentsServiceClient.class);
+    userReadService = mock(UserReadService.class);
+    relationshipQueryService = mock(UserRelationshipQueryService.class);
+    commentQueryService =
+        new CommentQueryService(client, userReadService, relationshipQueryService);
+    viewer = new User("viewer@example.com", "viewer", "123", "", "");
+    author = new UserData("author-id", "author@example.com", "author", "bio", "img");
+    when(userReadService.findByIds(Collections.singletonList("author-id")))
+        .thenReturn(Collections.singletonList(author));
+  }
+
+  private RemoteComment remote(String id, DateTime createdAt) {
+    return new RemoteComment(id, "body " + id, "article-id", "author-id", createdAt, createdAt);
   }
 
   @Test
-  public void should_read_comment_success() {
-    Comment comment = new Comment("content", user.getId(), "123");
-    commentRepository.save(comment);
+  public void should_find_comment_by_id_with_author_profile() {
+    when(client.findById("article-id", "c1")).thenReturn(Optional.of(remote("c1", new DateTime())));
+    when(relationshipQueryService.followingAuthors(
+            viewer.getId(), Collections.singletonList("author-id")))
+        .thenReturn(Collections.singleton("author-id"));
 
-    Optional<CommentData> optional = commentQueryService.findById(comment.getId(), user);
-    Assertions.assertTrue(optional.isPresent());
-    CommentData commentData = optional.get();
-    Assertions.assertEquals(commentData.getProfileData().getUsername(), user.getUsername());
+    Optional<CommentData> comment = commentQueryService.findById("article-id", "c1", viewer);
+
+    assertTrue(comment.isPresent());
+    assertEquals("body c1", comment.get().getBody());
+    assertEquals("author", comment.get().getProfileData().getUsername());
+    assertTrue(comment.get().getProfileData().isFollowing());
   }
 
   @Test
-  public void should_read_comments_of_article() {
-    Article article = new Article("title", "desc", "body", Arrays.asList("java"), user.getId());
-    articleRepository.save(article);
+  public void should_return_empty_when_comment_missing() {
+    when(client.findById(anyString(), anyString())).thenReturn(Optional.empty());
 
-    User user2 = new User("user2@email.com", "user2", "123", "", "");
-    userRepository.save(user2);
-    userRepository.saveRelation(new FollowRelation(user.getId(), user2.getId()));
+    assertFalse(commentQueryService.findById("article-id", "missing", viewer).isPresent());
+  }
 
-    Comment comment1 = new Comment("content1", user.getId(), article.getId());
-    commentRepository.save(comment1);
-    Comment comment2 = new Comment("content2", user2.getId(), article.getId());
-    commentRepository.save(comment2);
+  @Test
+  public void should_list_comments_for_anonymous_user() {
+    when(client.findByArticleId("article-id"))
+        .thenReturn(Arrays.asList(remote("c1", new DateTime()), remote("c2", new DateTime())));
 
-    List<CommentData> comments = commentQueryService.findByArticleId(article.getId(), user);
-    Assertions.assertEquals(comments.size(), 2);
+    List<CommentData> comments = commentQueryService.findByArticleId("article-id", null);
+
+    assertEquals(2, comments.size());
+    assertFalse(comments.get(0).getProfileData().isFollowing());
+    verify(relationshipQueryService, never()).followingAuthors(anyString(), anyList());
+  }
+
+  @Test
+  public void should_keep_comment_when_author_is_unknown() {
+    when(client.findByArticleId("article-id"))
+        .thenReturn(
+            Collections.singletonList(
+                new RemoteComment("c1", "b", "article-id", "ghost", new DateTime(), null)));
+
+    List<CommentData> comments = commentQueryService.findByArticleId("article-id", viewer);
+
+    assertEquals(1, comments.size());
+    assertEquals("ghost", comments.get(0).getProfileData().getId());
+    assertNull(comments.get(0).getProfileData().getUsername());
+  }
+
+  @Test
+  public void should_page_comments_with_cursor() {
+    DateTime t1 = new DateTime().minusMinutes(2);
+    DateTime t2 = new DateTime().minusMinutes(1);
+    DateTime t3 = new DateTime();
+    when(client.findByArticleIdWithCursor("article-id", null, Direction.NEXT, 3))
+        .thenReturn(Arrays.asList(remote("c3", t3), remote("c2", t2), remote("c1", t1)));
+
+    CursorPager<CommentData> page =
+        commentQueryService.findByArticleIdWithCursor(
+            "article-id", null, new CursorPageParameter<>(null, 2, Direction.NEXT));
+
+    assertEquals(2, page.getData().size());
+    assertEquals("c3", page.getData().get(0).getId());
+    assertTrue(page.hasNext());
+  }
+
+  @Test
+  public void should_reverse_previous_page() {
+    DateTime t1 = new DateTime().minusMinutes(1);
+    DateTime t2 = new DateTime();
+    when(client.findByArticleIdWithCursor("article-id", t1, Direction.PREV, 3))
+        .thenReturn(Collections.singletonList(remote("c2", t2)));
+
+    CursorPager<CommentData> page =
+        commentQueryService.findByArticleIdWithCursor(
+            "article-id", viewer, new CursorPageParameter<>(t1, 2, Direction.PREV));
+
+    assertEquals(1, page.getData().size());
+    assertFalse(page.hasPrevious());
+  }
+
+  @Test
+  public void should_return_empty_page() {
+    when(client.findByArticleIdWithCursor("article-id", null, Direction.NEXT, 21))
+        .thenReturn(Collections.emptyList());
+
+    CursorPager<CommentData> page =
+        commentQueryService.findByArticleIdWithCursor(
+            "article-id", viewer, new CursorPageParameter<>(null, 20, Direction.NEXT));
+
+    assertTrue(page.getData().isEmpty());
   }
 }

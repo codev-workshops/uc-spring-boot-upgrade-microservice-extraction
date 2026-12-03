@@ -11,17 +11,19 @@ import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.CommentQueryService;
+import io.spring.application.comment.CommentCommandService;
+import io.spring.application.comment.CommentCommandService.DeleteResult;
 import io.spring.application.data.CommentData;
 import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
-import io.spring.core.comment.Comment;
-import io.spring.core.comment.CommentRepository;
 import io.spring.core.user.User;
+import io.spring.infrastructure.comments.CommentsServiceUnavailableException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.joda.time.DateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,12 +38,11 @@ public class CommentsApiTest extends TestWithCurrentUser {
 
   @MockBean private ArticleRepository articleRepository;
 
-  @MockBean private CommentRepository commentRepository;
+  @MockBean private CommentCommandService commentCommandService;
   @MockBean private CommentQueryService commentQueryService;
 
   private Article article;
   private CommentData commentData;
-  private Comment comment;
   @Autowired private MockMvc mvc;
 
   @BeforeEach
@@ -50,14 +51,14 @@ public class CommentsApiTest extends TestWithCurrentUser {
     super.setUp();
     article = new Article("title", "desc", "body", Arrays.asList("test", "java"), user.getId());
     when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
-    comment = new Comment("comment", user.getId(), article.getId());
+    DateTime now = new DateTime();
     commentData =
         new CommentData(
-            comment.getId(),
-            comment.getBody(),
-            comment.getArticleId(),
-            comment.getCreatedAt(),
-            comment.getCreatedAt(),
+            "comment-id",
+            "comment",
+            article.getId(),
+            now,
+            now,
             new ProfileData(
                 user.getId(), user.getUsername(), user.getBio(), user.getImage(), false));
   }
@@ -77,7 +78,8 @@ public class CommentsApiTest extends TestWithCurrentUser {
           }
         };
 
-    when(commentQueryService.findById(anyString(), eq(user))).thenReturn(Optional.of(commentData));
+    when(commentCommandService.createComment(eq(article), eq(user), eq("comment content")))
+        .thenReturn(commentData);
 
     given()
         .contentType("application/json")
@@ -87,7 +89,34 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .post("/articles/{slug}/comments", article.getSlug())
         .then()
         .statusCode(201)
-        .body("comment.body", equalTo(commentData.getBody()));
+        .body("comment.body", equalTo(commentData.getBody()))
+        .body("comment.author.username", equalTo(user.getUsername()));
+  }
+
+  @Test
+  public void should_get_503_when_comments_service_is_unavailable() throws Exception {
+    when(commentQueryService.findByArticleId(anyString(), eq(null)))
+        .thenThrow(
+            new CommentsServiceUnavailableException("Comments service is unavailable", null));
+
+    RestAssuredMockMvc.when()
+        .get("/articles/{slug}/comments", article.getSlug())
+        .then()
+        .statusCode(503)
+        .body("message", equalTo("Comments service is unavailable"));
+  }
+
+  @Test
+  public void should_get_404_when_deleting_unknown_comment() throws Exception {
+    when(commentCommandService.deleteComment(eq(article), eq("missing"), eq(user)))
+        .thenReturn(DeleteResult.NOT_FOUND);
+
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .delete("/articles/{slug}/comments/{id}", article.getSlug(), "missing")
+        .then()
+        .statusCode(404);
   }
 
   @Test
@@ -130,13 +159,13 @@ public class CommentsApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_delete_comment_success() throws Exception {
-    when(commentRepository.findById(eq(article.getId()), eq(comment.getId())))
-        .thenReturn(Optional.of(comment));
+    when(commentCommandService.deleteComment(eq(article), eq(commentData.getId()), eq(user)))
+        .thenReturn(DeleteResult.DELETED);
 
     given()
         .header("Authorization", "Token " + token)
         .when()
-        .delete("/articles/{slug}/comments/{id}", article.getSlug(), comment.getId())
+        .delete("/articles/{slug}/comments/{id}", article.getSlug(), commentData.getId())
         .then()
         .statusCode(204);
   }
@@ -151,14 +180,14 @@ public class CommentsApiTest extends TestWithCurrentUser {
     when(userRepository.findById(eq(anotherUser.getId())))
         .thenReturn(Optional.ofNullable(anotherUser));
 
-    when(commentRepository.findById(eq(article.getId()), eq(comment.getId())))
-        .thenReturn(Optional.of(comment));
+    when(commentCommandService.deleteComment(eq(article), eq(commentData.getId()), eq(anotherUser)))
+        .thenReturn(DeleteResult.FORBIDDEN);
     String token = jwtService.toToken(anotherUser);
     when(userRepository.findById(eq(anotherUser.getId()))).thenReturn(Optional.of(anotherUser));
     given()
         .header("Authorization", "Token " + token)
         .when()
-        .delete("/articles/{slug}/comments/{id}", article.getSlug(), comment.getId())
+        .delete("/articles/{slug}/comments/{id}", article.getSlug(), commentData.getId())
         .then()
         .statusCode(403);
   }

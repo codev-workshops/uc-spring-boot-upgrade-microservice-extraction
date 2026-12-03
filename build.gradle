@@ -80,6 +80,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:2.2.2'
     testImplementation 'org.mockito:mockito-inline:4.0.0'
+    testImplementation 'com.github.tomakehurst:wiremock-jre8-standalone:2.32.0'
     
     // Selenium E2E testing
     testImplementation 'org.seleniumhq.selenium:selenium-java:4.15.0'
@@ -115,6 +116,34 @@ tasks.register('seleniumTest', Test) {
 	
 	// Don't fail the build on test failures (for CI reporting)
 	ignoreFailures = false
+}
+
+sourceSets {
+    integrationTest {
+        java.srcDir 'src/integrationTest/java'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+// End-to-end tests against the running docker-compose stack (see scripts/integration-test.sh)
+tasks.register('integrationTest', Test) {
+    description = 'Run monolith <-> comments-service tests against running services'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    useJUnitPlatform()
+    systemProperty 'monolith.url', System.getenv('MONOLITH_URL') ?: 'http://localhost:8080'
+    systemProperty 'comments.service.url', System.getenv('COMMENTS_SERVICE_URL') ?: 'http://localhost:8081'
+    outputs.upToDateWhen { false }
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
 }
 
 tasks.named('clean') {
