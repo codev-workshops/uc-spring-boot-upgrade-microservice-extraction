@@ -1,0 +1,22 @@
+// Optional: redirect Maven Central to $MAVEN_MIRROR_URL during Docker builds (no-op when unset).
+def mirrorUrl = System.getenv('MAVEN_MIRROR_URL')
+if (mirrorUrl) {
+    def rewrite = { handler ->
+        handler.all { repo ->
+            if (repo instanceof MavenArtifactRepository) {
+                def u = repo.url.toString()
+                if (u.startsWith('https://repo.maven.apache.org/maven2') || u.startsWith('https://repo1.maven.org/maven2')) {
+                    repo.url = mirrorUrl
+                }
+            }
+        }
+    }
+    settingsEvaluated { settings ->
+        settings.pluginManagement.repositories { maven { url mirrorUrl }; gradlePluginPortal() }
+        rewrite(settings.pluginManagement.repositories)
+    }
+    allprojects {
+        buildscript { repositories { maven { url mirrorUrl }; rewrite(delegate) } }
+        repositories { maven { url mirrorUrl }; rewrite(delegate) }
+    }
+}

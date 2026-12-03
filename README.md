@@ -102,6 +102,39 @@ You'll need Docker installed.
     ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
     docker run -p 8081:8080 spring-boot-realworld-example-app
 
+# Comments microservice
+
+Comments live in a separate Spring Boot service, [`comments-service/`](comments-service), with its own
+Gradle build, SQLite database (`comments.db`), Flyway migrations and Dockerfile. The monolith keeps
+the public `/articles/{slug}/comments` REST API and the GraphQL comment fields; it resolves the article
+slug, authorizes deletes and adds author profiles, and calls the service over HTTP
+(`CommentsServiceClient`, base URL from `COMMENTS_SERVICE_URL`, default `http://localhost:8081`).
+If the service is down, comment endpoints return `503`.
+
+Comments-service API (article and author are referenced by ID):
+
+| Method | Path | Body / query |
+|---|---|---|
+| `POST` | `/articles/{articleId}/comments` | `{"comment": {"body": "...", "authorId": "..."}}` |
+| `GET` | `/articles/{articleId}/comments` | optional `direction=NEXT\|PREV`, `cursor` (epoch ms), `limit` |
+| `GET` | `/articles/{articleId}/comments/{id}` | |
+| `DELETE` | `/articles/{articleId}/comments/{id}` | |
+
+Run both services (monolith on 8080, comments-service on 8081, one volume per database):
+
+    docker compose up --build
+
+Run the end-to-end tests that drive the monolith and check the data in comments-service:
+
+    ./scripts/integration-test.sh
+
+If Maven Central rate-limits your network, set `MAVEN_MIRROR_URL` (for example
+`https://maven-central.storage-download.googleapis.com/maven2/`) before running either command.
+
+Build and test the service on its own:
+
+    cd comments-service && ./gradlew build
+
 # Try it out with a RealWorld frontend
 
 The entry point address of the backend API is at http://localhost:8080, **not** http://localhost:8080/api as some of the frontend documentation suggests.

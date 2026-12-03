@@ -4,12 +4,11 @@ import com.fasterxml.jackson.annotation.JsonRootName;
 import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.CommentQueryService;
+import io.spring.application.comment.CommentCommandService;
+import io.spring.application.comment.CommentCommandService.DeleteResult;
 import io.spring.application.data.CommentData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
-import io.spring.core.comment.Comment;
-import io.spring.core.comment.CommentRepository;
-import io.spring.core.service.AuthorizationService;
 import io.spring.core.user.User;
 import java.util.HashMap;
 import java.util.List;
@@ -34,8 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
 @AllArgsConstructor
 public class CommentsApi {
   private ArticleRepository articleRepository;
-  private CommentRepository commentRepository;
   private CommentQueryService commentQueryService;
+  private CommentCommandService commentCommandService;
 
   @PostMapping
   public ResponseEntity<?> createComment(
@@ -44,10 +43,9 @@ public class CommentsApi {
       @Valid @RequestBody NewCommentParam newCommentParam) {
     Article article =
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-    Comment comment = new Comment(newCommentParam.getBody(), user.getId(), article.getId());
-    commentRepository.save(comment);
-    return ResponseEntity.status(201)
-        .body(commentResponse(commentQueryService.findById(comment.getId(), user).get()));
+    CommentData comment =
+        commentCommandService.createComment(article, user, newCommentParam.getBody());
+    return ResponseEntity.status(201).body(commentResponse(comment));
   }
 
   @GetMapping
@@ -71,17 +69,14 @@ public class CommentsApi {
       @AuthenticationPrincipal User user) {
     Article article =
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-    return commentRepository
-        .findById(article.getId(), commentId)
-        .map(
-            comment -> {
-              if (!AuthorizationService.canWriteComment(user, article, comment)) {
-                throw new NoAuthorizationException();
-              }
-              commentRepository.remove(comment);
-              return ResponseEntity.noContent().build();
-            })
-        .orElseThrow(ResourceNotFoundException::new);
+    DeleteResult result = commentCommandService.deleteComment(article, commentId, user);
+    if (result == DeleteResult.NOT_FOUND) {
+      throw new ResourceNotFoundException();
+    }
+    if (result == DeleteResult.FORBIDDEN) {
+      throw new NoAuthorizationException();
+    }
+    return ResponseEntity.noContent().build();
   }
 
   private Map<String, Object> commentResponse(CommentData commentData) {
