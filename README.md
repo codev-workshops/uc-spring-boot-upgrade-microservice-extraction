@@ -36,7 +36,21 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The secret key is stored in `application.properties`.
+The JWT secret is read from `JWT_SECRET`; `application.properties` keeps a dev-only default, and the `prod` profile has no default.
+
+# Profiles and feature flags
+
+`application.properties` is the shared base; `application-dev.yml`, `application-staging.yml` and `application-prod.yml` override it. With no `SPRING_PROFILES_ACTIVE`, `dev` is used.
+
+| Profile | Datasource | Logging | GraphQL | CORS origins |
+|---------|------------|---------|---------|--------------|
+| dev | `jdbc:sqlite:dev.db` | DEBUG for `io.spring.infrastructure.mybatis` | on | `*` |
+| staging | `${DB_URL}` | INFO | on | `${CORS_ALLOWED_ORIGINS}` |
+| prod | `${DB_URL}` | WARN (INFO for `io.spring`) | off (REST only) | `${CORS_ALLOWED_ORIGINS}` |
+
+Other environment variables: `SERVER_PORT` (8080), `JWT_SESSION_TIME` (86400), `IMAGE_DEFAULT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER_CLASS_NAME`, `CORS_ALLOWED_METHODS`, `CORS_ALLOWED_HEADERS`, and `FEATURES_GRAPHQL_ENABLED` (prod only).
+
+GraphQL is gated by the [Togglz](https://www.togglz.org/) feature `GRAPHQL_API` (`togglz.features.GRAPHQL_API.enabled`, bound to `features.graphql.enabled`). When it is off, `/graphql` and `/graphiql` return 404 and, if `features.graphql.enabled=false`, the DGS datafetchers are not created.
 
 # Database
 

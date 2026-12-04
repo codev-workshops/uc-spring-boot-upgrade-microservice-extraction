@@ -14,8 +14,13 @@ import io.spring.graphql.exception.AuthenticationException;
 import io.spring.graphql.types.Profile;
 import io.spring.graphql.types.ProfilePayload;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @DgsComponent
+@ConditionalOnProperty(
+    name = "features.graphql.enabled",
+    havingValue = "true",
+    matchIfMissing = true)
 @AllArgsConstructor
 public class RelationMutation {
 

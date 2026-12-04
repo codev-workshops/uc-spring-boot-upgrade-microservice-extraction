@@ -6,8 +6,13 @@ import io.spring.application.TagsQueryService;
 import io.spring.graphql.DgsConstants.QUERY;
 import java.util.List;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @DgsComponent
+@ConditionalOnProperty(
+    name = "features.graphql.enabled",
+    havingValue = "true",
+    matchIfMissing = true)
 @AllArgsConstructor
 public class TagDatafetcher {
   private TagsQueryService tagsQueryService;

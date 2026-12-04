@@ -26,8 +26,13 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import org.joda.time.format.ISODateTimeFormat;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @DgsComponent
+@ConditionalOnProperty(
+    name = "features.graphql.enabled",
+    havingValue = "true",
+    matchIfMissing = true)
 @AllArgsConstructor
 public class CommentDatafetcher {
   private CommentQueryService commentQueryService;

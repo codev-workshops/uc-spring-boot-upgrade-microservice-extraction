@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:sqlite:dev.db
+
+logging:
+  level:
+    io.spring.infrastructure.mybatis: DEBUG
+
+features:
+  graphql:
+    enabled: true
+
+cors:
+  allowed-origins: "*"
