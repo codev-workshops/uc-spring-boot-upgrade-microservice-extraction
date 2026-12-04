@@ -23,8 +23,13 @@ import io.spring.graphql.types.DeletionStatus;
 import io.spring.graphql.types.UpdateArticleInput;
 import java.util.Collections;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @DgsComponent
+@ConditionalOnProperty(
+    name = "features.graphql.enabled",
+    havingValue = "true",
+    matchIfMissing = true)
 @AllArgsConstructor
 public class ArticleMutation {
 

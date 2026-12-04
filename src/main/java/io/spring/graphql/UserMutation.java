@@ -20,12 +20,17 @@ import io.spring.graphql.types.UserResult;
 import java.util.Optional;
 import javax.validation.ConstraintViolationException;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @DgsComponent
+@ConditionalOnProperty(
+    name = "features.graphql.enabled",
+    havingValue = "true",
+    matchIfMissing = true)
 @AllArgsConstructor
 public class UserMutation {
 

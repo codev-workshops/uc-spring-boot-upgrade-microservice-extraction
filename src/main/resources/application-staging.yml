@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+
+logging:
+  level:
+    root: INFO
+    io.spring: INFO
+
+features:
+  graphql:
+    enabled: true
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}

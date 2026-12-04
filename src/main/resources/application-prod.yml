@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+
+jwt:
+  secret: ${JWT_SECRET}
+
+logging:
+  level:
+    root: WARN
+    io.spring: INFO
+
+# REST-only by default; set FEATURES_GRAPHQL_ENABLED=true to expose /graphql.
+features:
+  graphql:
+    enabled: ${FEATURES_GRAPHQL_ENABLED:false}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  allowed-methods: GET,POST,PUT,DELETE
+  allowed-headers: Authorization,Content-Type
