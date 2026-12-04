@@ -43,4 +43,28 @@ public class CursorPageParameterTest {
     Assertions.assertNotEquals(a, c);
     Assertions.assertTrue(a.toString().contains("limit=5"));
   }
+
+  @Test
+  public void should_compare_by_cursor_limit_and_direction() {
+    CursorPageParameter<String> page = new CursorPageParameter<>("c", 5, Direction.NEXT);
+
+    Assertions.assertEquals(page, page);
+    Assertions.assertEquals(page, new CursorPageParameter<>("c", 5, Direction.NEXT));
+    Assertions.assertEquals(
+        page.hashCode(), new CursorPageParameter<>("c", 5, Direction.NEXT).hashCode());
+    Assertions.assertNotEquals(page, new CursorPageParameter<>("d", 5, Direction.NEXT));
+    Assertions.assertNotEquals(page, new CursorPageParameter<>("c", 6, Direction.NEXT));
+    Assertions.assertNotEquals(page, new CursorPageParameter<>("c", 5, Direction.PREV));
+    Assertions.assertNotEquals(page, new CursorPageParameter<>(null, 5, Direction.NEXT));
+    Assertions.assertNotEquals(new CursorPageParameter<>(null, 5, Direction.NEXT), page);
+    Assertions.assertNotEquals(page, new CursorPageParameter<>("c", 5, null));
+    Assertions.assertNotEquals(new CursorPageParameter<>("c", 5, null), page);
+    Assertions.assertEquals(
+        new CursorPageParameter<>(null, 5, null), new CursorPageParameter<>(null, 5, null));
+    Assertions.assertNotEquals(page, null);
+    Assertions.assertNotEquals(page, "c");
+    Assertions.assertTrue(page.toString().contains("cursor=c"));
+    Assertions.assertTrue(page.toString().contains("limit=5"));
+    Assertions.assertTrue(page.toString().contains("direction=NEXT"));
+  }
 }

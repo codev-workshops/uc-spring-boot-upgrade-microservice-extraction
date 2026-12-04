@@ -184,6 +184,8 @@ public class ArticleQueryServiceUnitTest {
     Assertions.assertTrue(
         articleQueryService.findUserFeedWithCursor(user, page).getData().isEmpty());
     Assertions.assertEquals(0, articleQueryService.findUserFeed(user, new Page()).getCount());
+    verify(articleReadService, never()).findArticlesOfAuthorsWithCursor(anyList(), any());
+    verify(articleReadService, never()).findArticlesOfAuthors(anyList(), any());
   }
 
   @Test
@@ -267,12 +269,21 @@ public class ArticleQueryServiceUnitTest {
     when(articleReadService.countBookmarkedArticles(eq(user.getId()))).thenReturn(2);
     when(articleReadService.findArticles(eq(Arrays.asList("a2", "a1"))))
         .thenReturn(new ArrayList<>(Arrays.asList(article("a1", "x"), article("a2", "x"))));
-    stubFavoriteCounts(Collections.emptyMap());
+    stubFavoriteCounts(Collections.singletonMap("a1", 3));
+    when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
+        .thenReturn(new HashSet<>(Collections.singletonList("a1")));
+    when(userRelationshipReadService.followingAuthors(eq(user.getId()), anyList()))
+        .thenReturn(new HashSet<>(Collections.singletonList("x")));
 
     ArticleDataList list = articleQueryService.findBookmarkedArticles(user, page);
 
     Assertions.assertEquals(Arrays.asList("a2", "a1"), ids(list.getArticleDatas()));
     Assertions.assertEquals(2, list.getCount());
+    ArticleData a1 = list.getArticleDatas().get(1);
+    Assertions.assertEquals(3, a1.getFavoritesCount());
+    Assertions.assertTrue(a1.isFavorited());
+    Assertions.assertTrue(a1.getProfileData().isFollowing());
+    Assertions.assertFalse(list.getArticleDatas().get(0).isFavorited());
   }
 
   @Test

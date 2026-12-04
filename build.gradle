@@ -5,6 +5,7 @@ plugins {
     id "com.netflix.dgs.codegen" version "6.3.0"
     id "com.diffplug.spotless" version "6.25.0"
     id 'jacoco'
+    id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 version = '0.0.1-SNAPSHOT'
@@ -151,6 +152,21 @@ tasks.register('seleniumTest', Test) {
 	
 	// Don't fail the build on test failures (for CI reporting)
 	ignoreFailures = false
+}
+
+// Mutation testing (./gradlew pitest). Measurement only: no mutationThreshold yet.
+// Lombok-generated methods are mutated too (lombok.config disables @lombok.Generated, matching JaCoCo).
+pitest {
+    junit5PluginVersion = '1.2.3'
+    mutators = ['STRONGER']
+    targetClasses = ['io.spring.core.*', 'io.spring.application.*', 'io.spring.api.*']
+    excludedClasses = ['io.spring.api.security.WebSecurityConfig']
+    targetTests = ['io.spring.*Test']
+    excludedTestClasses = ['io.spring.selenium.*']
+    threads = Runtime.runtime.availableProcessors()
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+    exportLineCoverage = true
 }
 
 tasks.named('generateJava') {
