@@ -39,6 +39,11 @@ public class ValueObjectEqualityTest {
     Assertions.assertNotEquals(value, null);
     Assertions.assertNotEquals(value, new Object());
     Assertions.assertNotNull(value.toString());
+    if (declaresToString(type)) {
+      for (Field field : fields(type)) {
+        Assertions.assertTrue(value.toString().contains(field.getName() + "="), field.getName());
+      }
+    }
 
     for (Field field : fields(type)) {
       Object other = instance(type, 0);
@@ -71,7 +76,13 @@ public class ValueObjectEqualityTest {
     Assertions.assertEquals(
         new ArticleFavoriteCount(null, null), new ArticleFavoriteCount(null, null));
     Assertions.assertNotEquals(count, null);
-    Assertions.assertNotNull(count.toString());
+    Assertions.assertTrue(count.toString().contains("id=a"));
+    Assertions.assertTrue(count.toString().contains("count=1"));
+  }
+
+  private static boolean declaresToString(Class<?> type) {
+    return Arrays.stream(type.getDeclaredMethods())
+        .anyMatch(method -> method.getName().equals("toString") && method.getParameterCount() == 0);
   }
 
   private static List<Field> fields(Class<?> type) {

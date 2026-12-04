@@ -93,3 +93,70 @@ Live mutants by mutator: `MathMutator` 98 (all `hashCode`), `REMOVE_CONDITIONALS
 - `application.Page.setOffset:19` (`offset > 0` to `>= 0`): assigning 0 to a field that already defaults to 0. Equivalent.
 - `api.exception.ErrorResourceSerializer` `printStackTrace` in the `IOException` catch (no coverage): unreachable when
   writing to an in-memory generator; not worth a test.
+
+## After Phase 2 (new and strengthened tests)
+
+**Mutation score: 73.9% to 82.0%** (864 to 958 of 1169 killed; no-coverage mutants 66 to 19).
+Tests: 325 to 355 JUnit test cases; `./gradlew clean build` green (JaCoCo instruction coverage 97.6%, gate 80%).
+
+| Scope | Before | After |
+|---|---:|---:|
+| All mutants | 73.9% (864/1169) | 82.0% (958/1169) |
+| Excluding Lombok `hashCode` (equivalent) | 85.5% (833/974) | 94.8% (923/974) |
+| Hand-written methods only (no Lombok `equals`/`hashCode`/`canEqual`/`toString`/builders) | 93.3% (444/476) | 99.2% (472/476) |
+
+| Package | Mutants | Killed | Survived | No coverage | Score | Alive in hand-written code |
+|---|---:|---:|---:|---:|---:|---:|
+| `io.spring.api` | 45 | 45 | 0 | 0 | 100.0% | 0 |
+| `io.spring.api.exception` | 37 | 36 | 0 | 1 | 97.3% | 1 |
+| `io.spring.api.security` | 21 | 21 | 0 | 0 | 100.0% | 0 |
+| `io.spring.application` | 218 | 192 | 23 | 3 | 88.1% | 3 |
+| `io.spring.application.article` | 31 | 30 | 0 | 1 | 96.8% | 0 |
+| `io.spring.application.comment` | 6 | 6 | 0 | 0 | 100.0% | 0 |
+| `io.spring.application.data` | 458 | 334 | 118 | 6 | 72.9% | 0 |
+| `io.spring.application.favorite` | 5 | 5 | 0 | 0 | 100.0% | 0 |
+| `io.spring.application.user` | 74 | 73 | 0 | 1 | 98.6% | 0 |
+| `io.spring.core.article` | 91 | 77 | 12 | 2 | 84.6% | 0 |
+| `io.spring.core.bookmark` | 36 | 26 | 9 | 1 | 72.2% | 0 |
+| `io.spring.core.comment` | 28 | 21 | 6 | 1 | 75.0% | 0 |
+| `io.spring.core.favorite` | 36 | 26 | 9 | 1 | 72.2% | 0 |
+| `io.spring.core.service` | 7 | 7 | 0 | 0 | 100.0% | 0 |
+| `io.spring.core.user` | 76 | 59 | 15 | 2 | 77.6% | 0 |
+| **Total** | **1169** | **958** | **192** | **19** | **82.0%** | **4** |
+
+
+### Killed, by priority item
+
+| # | Mutant(s) | Killed by |
+|---:|---|---|
+| 1-2 | `JwtTokenFilter.authenticate:47,56` | New `JwtTokenFilterTest`: existing authentication is kept; credentials and `WebAuthenticationDetails` (remote address) are set. |
+| 3 | `ArticleQueryService.findBookmarkedArticles:99` | `ArticleQueryServiceUnitTest` asserts `favoritesCount`, `favorited` and author `following` on bookmarked articles. |
+| 4 | `ProfileQueryService.findByUsername:30` | `ProfileQueryServiceUnitTest`: logged-in user who does not follow gets `following = false`. |
+| 5 | `CommentQueryService.findById:23` | `CommentQueryServiceUnitTest`: anonymous `findById` returns the comment and never queries relations. |
+| 6-7 | `ProfileApi.follow/unfollow` NULL_RETURNS | `ProfileApiTest` asserts `profile.username` in the follow/unfollow response bodies. |
+| 8 | `ArticlesApi.getFeed` NULL_RETURNS | New `ArticlesApiTest.should_get_feed_of_current_user` (body, count, offset/limit mapped to `Page`). |
+| 9, 19 | `CurrentUserApi.updateCurrentUser`, `UserWithToken.getBio` | `CurrentUserApiTest` asserts the updated user body (incl. non-empty bio and token) and `userRepository.save`. |
+| 10 | `NewCommentParam.getBody` | `CommentsApiTest` captures the saved `Comment` and checks body, author and article. |
+| 11 | `User.update` (3) | New `core.user.UserTest`: per-field partial updates, blank/null fields kept. |
+| 12 | `Article.update` (3) | `ArticleTest`: title+slug, description, body updated independently; blank fields kept; `updatedAt` touched. |
+| 13 | `ArticleStatsData.computeDaysSincePublished` (2) | New `ArticleStatsDataTest`: null `createdAt` / null `now` keep the value; future dates clamp to 0. |
+| 14-15 | `ErrorResourceSerializer.serialize:21,39,40` | New `ErrorResourceSerializerTest`: two messages on one field; exact JSON with `AUTO_CLOSE_JSON_CONTENT` disabled. |
+| 16 | `Page.setLimit:27` | `PageTest`: `limit = 0` falls back to 20. |
+| 17 | `ArticleQueryService.findUserFeedWithCursor:59` | Feed test verifies the read service is not queried when the user follows nobody. |
+| 18 | `CursorPager.isNext/isPrevious` | `CursorPagerTest` asserts the Lombok accessors. |
+| Lombok | `equals` null-field / `instanceof` branches, `toString`, `@Builder.Default` | New `TagTest`, `CommentTest`, `UserTest`, `UpdateUserParamTest`, extra `Article`/`Page`/`CursorPageParameter` equality cases; `ValueObjectEqualityTest` now checks every field appears in `toString`. |
+
+### Remaining live mutants (211): all documented as equivalent or not worth killing
+
+| Kind | Count | Why |
+|---|---:|---|
+| Lombok `hashCode` | 160 | Equivalent (see baseline). |
+| Lombok `equals` `o == this` shortcut replaced with false | 14 | Equivalent: the field comparison that follows also returns true for the same instance. |
+| Lombok `equals` `!other.canEqual(this)` return (no coverage) + `canEqual` returns true | 28 | Equivalent: no subclasses exist, so `canEqual` is always true and the `return false` is unreachable. |
+| `ArticleFavoriteCount.equals` (`@Value`, no `canEqual`) | 2 | Same identity-shortcut equivalence. |
+| `toString` of `NewArticleParam`/`UpdateUserParam` builders, `PageCursor` | 3 | Never called by production code (cursors are serialized via `DateTimeCursor`/`getData()`); low value. |
+| `CursorPageParameter.setLimit:34`, `Page.setLimit:25`, `Page.setOffset:19` | 3 | Equivalent boundary mutants (see baseline). |
+| `ErrorResourceSerializer` `printStackTrace` in `IOException` catch | 1 | Unreachable with in-memory generators. |
+
+Next step (not done here): once the team is happy with the numbers, add a `mutationThreshold` (e.g. 80) and/or
+`excludedMethods = ['hashCode']` to drop the equivalent Lombok mutants from the score.

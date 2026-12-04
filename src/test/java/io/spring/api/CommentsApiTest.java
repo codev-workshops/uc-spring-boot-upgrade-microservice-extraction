@@ -5,6 +5,7 @@ import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
@@ -23,8 +24,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -89,6 +92,12 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(201)
         .body("comment.body", equalTo(commentData.getBody()));
+
+    ArgumentCaptor<Comment> saved = ArgumentCaptor.forClass(Comment.class);
+    verify(commentRepository).save(saved.capture());
+    Assertions.assertEquals("comment content", saved.getValue().getBody());
+    Assertions.assertEquals(user.getId(), saved.getValue().getUserId());
+    Assertions.assertEquals(article.getId(), saved.getValue().getArticleId());
   }
 
   @Test

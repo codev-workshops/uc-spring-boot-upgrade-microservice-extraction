@@ -62,4 +62,15 @@ public class ProfileQueryServiceUnitTest {
     Assertions.assertFalse(profile.get().isFollowing());
     verify(userRelationshipReadService, never()).isUserFollowing(any(), any());
   }
+
+  @Test
+  public void should_return_not_following_when_current_user_does_not_follow() {
+    when(userRelationshipReadService.isUserFollowing(eq(currentUser.getId()), eq("target-id")))
+        .thenReturn(false);
+
+    Optional<ProfileData> profile = profileQueryService.findByUsername("target", currentUser);
+
+    Assertions.assertFalse(profile.get().isFollowing());
+    verify(userRelationshipReadService).isUserFollowing(currentUser.getId(), "target-id");
+  }
 }

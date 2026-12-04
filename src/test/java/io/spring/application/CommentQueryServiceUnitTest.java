@@ -1,5 +1,6 @@
 package io.spring.application;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -138,5 +139,16 @@ public class CommentQueryServiceUnitTest {
     Assertions.assertEquals(Arrays.asList("c1", "c2"), ids(pager.getData()));
     Assertions.assertFalse(pager.hasPrevious());
     verify(userRelationshipReadService, never()).followingAuthors(anyString(), anyList());
+  }
+
+  @Test
+  public void should_find_comment_without_following_flag_for_anonymous_user() {
+    when(commentReadService.findById(eq("c1"))).thenReturn(comment("c1", "author"));
+
+    Optional<CommentData> result = commentQueryService.findById("c1", null);
+
+    Assertions.assertEquals("c1", result.get().getId());
+    Assertions.assertFalse(result.get().getProfileData().isFollowing());
+    verify(userRelationshipReadService, never()).isUserFollowing(any(), any());
   }
 }

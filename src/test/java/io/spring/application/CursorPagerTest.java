@@ -63,5 +63,9 @@ public class CursorPagerTest {
     Assertions.assertFalse(next.hasPrevious());
     Assertions.assertTrue(prev.hasPrevious());
     Assertions.assertFalse(prev.hasNext());
+    Assertions.assertTrue(next.isNext());
+    Assertions.assertFalse(next.isPrevious());
+    Assertions.assertTrue(prev.isPrevious());
+    Assertions.assertFalse(prev.isNext());
   }
 }
