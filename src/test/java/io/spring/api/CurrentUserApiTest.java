@@ -134,6 +134,7 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
 
     verify(userRepository).save(user);
     Assertions.assertEquals(newEmail, user.getEmail());
+    Assertions.assertEquals(newUsername, user.getUsername());
     Assertions.assertEquals(newBio, user.getBio());
   }
 

@@ -2,6 +2,7 @@ package io.spring.core.user;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class UserTest {
 
@@ -78,8 +79,13 @@ public class UserTest {
     Assertions.assertEquals(new User(), new User());
     Assertions.assertEquals(new User().hashCode(), new User().hashCode());
 
+    int hashBeforeUpdate = user.hashCode();
     user.update("b@test.com", "bob", "", "", "");
-    Assertions.assertEquals(user.hashCode(), user.hashCode());
+    Assertions.assertEquals(hashBeforeUpdate, user.hashCode());
+
+    ReflectionTestUtils.setField(other, "id", user.getId());
+    Assertions.assertEquals(user, other);
+    Assertions.assertEquals(user.hashCode(), other.hashCode());
   }
 
   @Test

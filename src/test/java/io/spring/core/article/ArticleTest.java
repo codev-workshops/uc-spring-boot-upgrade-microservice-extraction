@@ -7,6 +7,7 @@ import java.util.Arrays;
 import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class ArticleTest {
 
@@ -104,5 +105,13 @@ public class ArticleTest {
     Assertions.assertNotEquals(new Article(), article);
     Assertions.assertEquals(new Article(), new Article());
     Assertions.assertEquals(new Article().hashCode(), new Article().hashCode());
+
+    Article sameId = new Article("other", "other", "other", Arrays.asList("go"), "456");
+    ReflectionTestUtils.setField(sameId, "id", article.getId());
+    int hashBeforeUpdate = article.hashCode();
+    article.update("new title", "new desc", "new body");
+    Assertions.assertEquals(article, sameId);
+    Assertions.assertEquals(hashBeforeUpdate, article.hashCode());
+    Assertions.assertEquals(article.hashCode(), sameId.hashCode());
   }
 }

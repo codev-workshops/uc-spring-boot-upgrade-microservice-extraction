@@ -2,6 +2,7 @@ package io.spring.core.comment;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class CommentTest {
 
@@ -29,5 +30,10 @@ public class CommentTest {
     Assertions.assertNotEquals(new Comment(), comment);
     Assertions.assertEquals(new Comment(), new Comment());
     Assertions.assertEquals(new Comment().hashCode(), new Comment().hashCode());
+
+    Comment sameId = new Comment("other", "other-user", "other-article");
+    ReflectionTestUtils.setField(sameId, "id", comment.getId());
+    Assertions.assertEquals(comment, sameId);
+    Assertions.assertEquals(comment.hashCode(), sameId.hashCode());
   }
 }

@@ -78,7 +78,7 @@ Live mutants by mutator: `MathMutator` 98 (all `hashCode`), `REMOVE_CONDITIONALS
 | 10 | `api.NewCommentParam.getBody:74` | EmptyObjectReturnVals | `CommentQueryService` is mocked, so the body passed to `createComment` (and saved) is never checked. |
 | 11 | `core.user.User.update:38,42,46` (3) | REMOVE_CONDITIONALS | No unit test for `User.update`: partial updates with blank fields are not checked per field. |
 | 12 | `core.article.Article.update:57,62,66` (3) | REMOVE_CONDITIONALS | No test for `Article.update` with some fields blank. |
-| 13 | `application.data.ArticleStatsData.computeDaysSincePublished:30` (2) | REMOVE_CONDITIONALS_EQUAL_IF | Null `createdAt` / null `now` guards untested (Joda treats null as "now", so the mutant silently resets the value). |
+| 13 | `application.data.ArticleStatsData.computeDaysSincePublished:30` (2) | REMOVE_CONDITIONALS_EQUAL_IF | Null `createdAt` / null `now` guards untested (removing a guard passes null to `Days.daysBetween`, which throws `IllegalArgumentException`; no test called the method with a null date). |
 | 14 | `api.exception.ErrorResourceSerializer.serialize:21` | REMOVE_CONDITIONALS_EQUAL_IF | No test with two errors on the same field; the mutant keeps only the last message. |
 | 15 | `api.exception.ErrorResourceSerializer.serialize:39,40` (2) | VOID_METHOD_CALLS (`writeEndObject`) | Jackson's `AUTO_CLOSE_JSON_CONTENT` closes open objects, so the JSON stays valid under `ObjectMapper`; only visible with a raw generator. |
 | 16 | `application.Page.setLimit:27` | CONDITIONALS_BOUNDARY | `limit = 0` is never tested (the mutant accepts 0 instead of the default 20). |
