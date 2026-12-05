@@ -27,6 +27,7 @@ import io.spring.graphql.exception.AuthenticationException;
 import io.spring.graphql.types.Article;
 import io.spring.graphql.types.ArticleEdge;
 import io.spring.graphql.types.ArticlesConnection;
+import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.Profile;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -124,8 +125,9 @@ public class ArticleDatafetcher {
 
   @DgsData(parentType = COMMENT.TYPE_NAME, field = COMMENT.Article)
   public DataFetcherResult<Article> getCommentArticle(DataFetchingEnvironment dfe) {
-    CommentData comment = dfe.getLocalContext();
-    return findArticleById(comment.getArticleId());
+    Comment comment = dfe.getSource();
+    Map<String, CommentData> commentsById = dfe.getLocalContext();
+    return findArticleById(commentsById.get(comment.getId()).getArticleId());
   }
 
   private DataFetcherResult<ArticlesConnection> findRecentArticles(
