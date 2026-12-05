@@ -1,28 +1,32 @@
 plugins {
-    id 'org.springframework.boot' version '2.6.3'
-    id 'io.spring.dependency-management' version '1.0.11.RELEASE'
+    id 'org.springframework.boot' version '3.2.12'
+    id 'io.spring.dependency-management' version '1.1.7'
     id 'java'
-    id "com.netflix.dgs.codegen" version "5.0.6"
-    id "com.diffplug.spotless" version "6.2.1"
+    id "com.netflix.dgs.codegen" version "6.3.0"
+    id "com.diffplug.spotless" version "6.25.0"
     id 'jacoco'
+    id 'info.solidsoft.pitest' version '1.19.0'
+    id 'io.gatling.gradle' version '3.11.5.2'
 }
 
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = '11'
-targetCompatibility = '11'
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
 
 spotless {
     java {
         target project.fileTree(project.rootDir) {
             include '**/*.java'
-            exclude 'build/generated/**/*.*', 'build/generated-examples/**/*.*'
+            exclude 'build/**', '.gradle/**'
         }
         googleJavaFormat()
     }
 }
 
 jacoco {
-    toolVersion = "0.8.7"
+    toolVersion = "0.8.12"
 }
 
 jacocoTestReport {
@@ -33,6 +37,15 @@ jacocoTestReport {
         csv.required = false
     }
     finalizedBy jacocoTestCoverageVerification
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                'io/spring/graphql/types/**',
+                'io/spring/graphql/client/**',
+                'io/spring/graphql/DgsConstants*'
+            ])
+        }))
+    }
 }
 
 jacocoTestCoverageVerification {
@@ -43,10 +56,30 @@ jacocoTestCoverageVerification {
             }
         }
     }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                'io/spring/graphql/types/**',
+                'io/spring/graphql/client/**',
+                'io/spring/graphql/DgsConstants*'
+            ])
+        }))
+    }
 }
 
 repositories {
     mavenCentral()
+}
+
+// Boot 3.2 manages Selenium 4.14.x, which would downgrade selenium-java 4.15.0's transitive modules.
+ext['selenium.version'] = '4.15.0'
+
+// graphql-dgs-codegen-shared-core (added by the codegen plugin) brings its own DGS platform; keep every
+// DGS module (and the graphql-java version it is built against) on the 8.7.1 starter's line.
+dependencyManagement {
+    imports {
+        mavenBom 'com.netflix.graphql.dgs:graphql-dgs-platform-dependencies:8.7.1'
+    }
 }
 
 configurations {
@@ -60,26 +93,33 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-hateoas'
     implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:2.2.2'
-    implementation 'com.netflix.graphql.dgs:graphql-dgs-spring-boot-starter:4.9.21'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
+    implementation 'com.netflix.graphql.dgs:graphql-dgs-spring-boot-starter'
     implementation 'org.flywaydb:flyway-core'
-    implementation 'io.jsonwebtoken:jjwt-api:0.11.2'
-    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.2',
-                'io.jsonwebtoken:jjwt-jackson:0.11.2'
+    implementation 'io.micrometer:micrometer-core'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6',
+                'io.jsonwebtoken:jjwt-jackson:0.12.6'
     implementation 'joda-time:joda-time:2.10.13'
-    implementation 'org.xerial:sqlite-jdbc:3.36.0.3'
+    runtimeOnly 'org.postgresql:postgresql'
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
-    testImplementation 'io.rest-assured:rest-assured:4.5.1'
-    testImplementation 'io.rest-assured:json-path:4.5.1'
-    testImplementation 'io.rest-assured:xml-path:4.5.1'
-    testImplementation 'io.rest-assured:spring-mock-mvc:4.5.1'
+    testImplementation 'io.rest-assured:rest-assured'
+    testImplementation 'io.rest-assured:json-path'
+    testImplementation 'io.rest-assured:xml-path'
+    testImplementation 'io.rest-assured:spring-mock-mvc'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:2.2.2'
-    testImplementation 'org.mockito:mockito-inline:4.0.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:3.0.3'
+    testImplementation 'org.xerial:sqlite-jdbc:3.36.0.3'
     
     // Selenium E2E testing
     testImplementation 'org.seleniumhq.selenium:selenium-java:4.15.0'
@@ -117,20 +157,62 @@ tasks.register('seleniumTest', Test) {
 	ignoreFailures = false
 }
 
-tasks.named('clean') {
-    doFirst {
-        delete './dev.db'
+// Mutation testing (./gradlew pitest). Measurement only: no mutationThreshold yet.
+// Lombok-generated methods are mutated too (lombok.config disables @lombok.Generated, matching JaCoCo).
+pitest {
+    junit5PluginVersion = '1.2.3'
+    mutators = ['STRONGER']
+    targetClasses = ['io.spring.core.*', 'io.spring.application.*', 'io.spring.api.*']
+    excludedClasses = ['io.spring.api.security.WebSecurityConfig']
+    targetTests = ['io.spring.*Test']
+    excludedTestClasses = ['io.spring.selenium.*']
+    threads = Runtime.runtime.availableProcessors()
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+    exportLineCoverage = true
+}
+
+// Load tests (./gradlew gatlingRun, see perf/README.md). The plugin adds the src/gatling source set and the
+// gatling-charts-highcharts (Java DSL) dependency; it never runs as part of `test`, `check` or `pitest`.
+gatling {
+    // Forward -DbaseUrl, -Dusers, -Dduration, ... to the simulation JVM (see PerfConfig).
+    systemProperties = System.properties.findAll { k, v ->
+        k in ['baseUrl', 'users', 'warmupUsers', 'warmupDuration', 'rampDuration', 'duration', 'pause']
+    }
+}
+
+// Plain `./gradlew gatlingRun` runs every simulation in turn; `--simulation <class>` still picks one.
+tasks.named('gatlingRun') {
+    runAllSimulations = true
+}
+
+// Shortcuts: ./gradlew gatlingRun-RestApiSimulation (also GraphQLSimulation, CombinedRealisticSimulation).
+['RestApiSimulation', 'GraphQLSimulation', 'CombinedRealisticSimulation'].each { simulation ->
+    tasks.register("gatlingRun-${simulation}", io.gatling.gradle.GatlingRunTask) {
+        description = "Run the ${simulation} Gatling simulation"
+        group = 'Gatling'
+        simulationClassName = "io.spring.perf.${simulation}"
+        dependsOn 'gatlingClasses'
+    }
+}
+
+// The dependency-management plugin would pin Gatling's transitive Jackson/Netty/Logback to Spring Boot's versions;
+// let the gatling* classpaths resolve the versions Gatling was built against instead.
+configurations.matching { it.name.startsWith('gatling') }.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.version) {
+            details.useVersion(details.requested.version)
+        }
     }
 }
 
 tasks.named('generateJava') {
     schemaPaths = ["${projectDir}/src/main/resources/schema"] // List of directories containing schema files
     packageName = 'io.spring.graphql' // The package name to use to generate sources
+    // Codegen 5.0.x mapped PageInfo to graphql.relay.PageInfo implicitly; later 5.x releases need it explicit.
+    typeMapping = ["PageInfo": "graphql.relay.PageInfo"]
 }
 
-// Clean database before running to avoid Flyway migration conflicts
-tasks.named('bootRun') {
-    doFirst {
-        delete './dev.db'
-    }
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:deprecation,removal']
 }

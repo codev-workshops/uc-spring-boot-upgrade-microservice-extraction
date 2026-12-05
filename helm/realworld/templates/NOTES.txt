@@ -1,0 +1,18 @@
+RealWorld ({{ .Release.Name }}) has been deployed.
+
+Services:
+  - Backend:  {{ include "realworld.backendServiceName" . }}:{{ .Values.backend.service.port }}
+  - Frontend: {{ include "realworld.frontendServiceName" . }}:{{ .Values.frontend.service.port }}
+{{- if .Values.postgres.enabled }}
+  - Postgres: {{ include "realworld.postgresServiceName" . }}:{{ .Values.postgres.service.port }} (in-cluster)
+{{- else }}
+  - Postgres: {{ include "realworld.dbHost" . }}:{{ include "realworld.dbPort" . }} (external)
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+
+Ingress ({{ .Values.ingress.className | default "default" }}):
+  - Host: {{ if .Values.ingress.tls.enabled }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}
+  - /api/* -> {{ include "realworld.backendServiceName" . }}:{{ .Values.backend.service.port }} (prefix /api stripped)
+  - /*     -> {{ include "realworld.frontendServiceName" . }}:{{ .Values.frontend.service.port }}
+{{- end }}

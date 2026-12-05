@@ -1,0 +1,136 @@
+nameOverride: ""
+fullnameOverride: ""
+
+# Non-secret application configuration stored in ConfigMap.
+config:
+  # Leave empty when postgres.enabled=true to auto-target the in-cluster Postgres Service.
+  # Required when postgres.enabled=false (e.g. managed RDS / Cloud SQL in production).
+  dbHost: ""
+  dbPort: "5432"
+  dbName: "realworld"
+  dbUser: "realworld"
+  # Optional PostgreSQL JDBC sslmode (e.g. "verify-full" in production for managed Postgres).
+  dbSslMode: ""
+  # Optional Secret with the database server's CA certificate (PEM), e.g. the AWS RDS or
+  # Cloud SQL CA bundle, used with dbSslMode verify-ca/verify-full. When unset, the JVM's
+  # default truststore is used, which does not include most managed-database CAs.
+  dbCaCert:
+    existingSecret: ""
+    key: ca.crt
+  # Optional comma-separated Spring profiles (e.g. "prod").
+  springProfilesActive: ""
+  # Optional Flyway locations override (e.g. omit db/seed/{vendor} in production).
+  flywayLocations: ""
+
+# Secret values for database credentials and JWT signing.
+# PRODUCTION NOTE: Do not commit real credentials in values files. Either reference a
+# pre-created Secret managed by External Secrets Operator / Sealed Secrets / Vault via
+# `existingSecret` (with keys `DB_PASSWORD` and `JWT_SECRET`), or inject via `--set` from CI.
+secret:
+  existingSecret: ""
+  dbPassword: "realworld"
+  # HS512 requires at least 64 bytes. Leave empty to auto-generate a random 64-byte key per install
+  # (preserved across upgrades); in production supply via `existingSecret`.
+  jwtSecret: ""
+
+backend:
+  replicaCount: 1
+  image:
+    repository: spring-boot-realworld-example-app
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  # Wait for PostgreSQL to accept connections before starting Spring Boot / Flyway.
+  waitForDb:
+    enabled: true
+    image: postgres:15-alpine
+    imagePullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  probes:
+    liveness:
+      path: /actuator/health/liveness
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 6
+    readiness:
+      path: /actuator/health/readiness
+      initialDelaySeconds: 20
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 12
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: realworld-frontend
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  probes:
+    liveness:
+      path: /
+      initialDelaySeconds: 15
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    readiness:
+      path: /
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 6
+
+# Optional in-cluster PostgreSQL (enabled for local/dev; disable in prod to use managed Postgres).
+postgres:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "15-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5432
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClassName: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: realworld.local
+  # Additional annotations applied to both the frontend and /api Ingress resources.
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: ""
