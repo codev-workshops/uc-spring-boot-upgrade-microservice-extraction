@@ -1,5 +1,9 @@
 package io.spring.application.article;
 
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+
 import io.spring.application.ArticleQueryService;
 import io.spring.application.CursorPageParameter;
 import io.spring.application.CursorPager;
@@ -9,6 +13,9 @@ import io.spring.application.Page;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
 import io.spring.application.data.ArticleStatsData;
+import io.spring.application.readservice.ArticleFavoritesReadService;
+import io.spring.application.readservice.ArticleReadService;
+import io.spring.application.readservice.UserRelationshipReadService;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.comment.Comment;
@@ -25,11 +32,13 @@ import io.spring.infrastructure.repository.MyBatisArticleRepository;
 import io.spring.infrastructure.repository.MyBatisCommentRepository;
 import io.spring.infrastructure.repository.MyBatisUserRepository;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.AdditionalAnswers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
@@ -52,6 +61,12 @@ public class ArticleQueryServiceTest extends DbTestBase {
   @Autowired private ArticleFavoriteMapper articleFavoriteMapper;
 
   @Autowired private CommentRepository commentRepository;
+
+  @Autowired private ArticleReadService articleReadService;
+
+  @Autowired private UserRelationshipReadService userRelationshipReadService;
+
+  @Autowired private ArticleFavoritesReadService articleFavoritesReadService;
 
   private User user;
   private Article article;
@@ -345,5 +360,99 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(popular.getId(), trending.getArticleDatas().get(0).getId());
     Assertions.assertEquals(article.getId(), trending.getArticleDatas().get(1).getId());
     Assertions.assertTrue(trending.getArticleDatas().get(0).isFavorited());
+  }
+
+  @Test
+  public void should_list_articles_when_an_article_is_deleted_while_the_page_is_assembled() {
+    Article deleted = saveArticleToBeDeleted();
+    ArticleQueryService racingQueryService = queryServiceDeletingAfterPageLoad(deleted);
+
+    ArticleDataList list =
+        racingQueryService.findRecentArticles(null, null, null, new Page(), user);
+
+    assertFavoriteCounts(list.getArticleDatas(), deleted);
+  }
+
+  @Test
+  public void
+      should_list_articles_by_cursor_when_an_article_is_deleted_while_the_page_is_assembled() {
+    Article deleted = saveArticleToBeDeleted();
+    ArticleQueryService racingQueryService = queryServiceDeletingAfterPageLoad(deleted);
+
+    CursorPager<ArticleData> pager =
+        racingQueryService.findRecentArticlesWithCursor(
+            null, null, null, new CursorPageParameter<>(null, 20, Direction.NEXT), user);
+
+    assertFavoriteCounts(pager.getData(), deleted);
+  }
+
+  @Test
+  public void should_return_empty_page_when_all_listed_articles_are_deleted_before_loading() {
+    ArticleDataList list =
+        queryServiceDeletingAllBeforePageLoad()
+            .findRecentArticles(null, null, null, new Page(), user);
+
+    Assertions.assertTrue(list.getArticleDatas().isEmpty());
+  }
+
+  @Test
+  public void
+      should_return_empty_cursor_page_when_all_listed_articles_are_deleted_before_loading() {
+    CursorPager<ArticleData> pager =
+        queryServiceDeletingAllBeforePageLoad()
+            .findRecentArticlesWithCursor(
+                null, null, null, new CursorPageParameter<>(null, 20, Direction.NEXT), user);
+
+    Assertions.assertTrue(pager.getData().isEmpty());
+  }
+
+  private ArticleQueryService queryServiceDeletingAllBeforePageLoad() {
+    Article deleted = saveArticleToBeDeleted();
+    ArticleReadService racingReadService =
+        mock(ArticleReadService.class, AdditionalAnswers.delegatesTo(articleReadService));
+    doAnswer(
+            invocation -> {
+              articleRepository.remove(article);
+              articleRepository.remove(deleted);
+              return articleReadService.findArticles(invocation.getArgument(0));
+            })
+        .when(racingReadService)
+        .findArticles(anyList());
+    return new ArticleQueryService(
+        racingReadService, userRelationshipReadService, articleFavoritesReadService);
+  }
+
+  private Article saveArticleToBeDeleted() {
+    Article deleted =
+        new Article("deleted", "desc", "body", Arrays.asList("java"), user.getId(), new DateTime());
+    articleRepository.save(deleted);
+    articleFavoriteRepository.save(new ArticleFavorite(article.getId(), user.getId()));
+    return deleted;
+  }
+
+  // Simulates another user deleting an article between the page query and the favorite-count
+  // lookup, as seen under the Gatling create/delete load.
+  private ArticleQueryService queryServiceDeletingAfterPageLoad(Article deleted) {
+    ArticleReadService racingReadService =
+        mock(ArticleReadService.class, AdditionalAnswers.delegatesTo(articleReadService));
+    doAnswer(
+            invocation -> {
+              List<ArticleData> page = articleReadService.findArticles(invocation.getArgument(0));
+              articleRepository.remove(deleted);
+              return page;
+            })
+        .when(racingReadService)
+        .findArticles(anyList());
+    return new ArticleQueryService(
+        racingReadService, userRelationshipReadService, articleFavoritesReadService);
+  }
+
+  private void assertFavoriteCounts(List<ArticleData> articles, Article deleted) {
+    Assertions.assertEquals(2, articles.size());
+    for (ArticleData data : articles) {
+      int expected = data.getId().equals(article.getId()) ? 1 : 0;
+      Assertions.assertEquals(expected, data.getFavoritesCount(), data.getId());
+    }
+    Assertions.assertTrue(articles.stream().anyMatch(a -> a.getId().equals(deleted.getId())));
   }
 }
