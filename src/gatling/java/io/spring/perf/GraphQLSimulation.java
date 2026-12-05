@@ -22,17 +22,17 @@ public class GraphQLSimulation extends Simulation {
           .asLongAs(session -> PerfConfig.running())
           .on(
               steps(
-                  gqlArticles(),
-                  gqlFeed(),
-                  gqlSeedArticle(),
-                  gqlCreateArticle(),
-                  gqlUpdateArticle(),
-                  gqlAddComment("#{newSlug}"),
-                  gqlTags(),
-                  gqlNestedProfileFeed(),
-                  gqlNestedArticleComments(),
-                  gqlDeleteArticle(),
-                  think()));
+                      gqlArticles(),
+                      gqlFeed(),
+                      gqlSeedArticle(),
+                      gqlCreateArticle(),
+                      gqlUpdateArticle(),
+                      gqlAddComment("#{newSlug}"),
+                      gqlTags(),
+                      gqlNestedProfileFeed(),
+                      gqlNestedArticleComments(),
+                      gqlDeleteArticle())
+                  .exec(think()));
 
   {
     setUp(graphql.injectOpen(PerfConfig.injection()))

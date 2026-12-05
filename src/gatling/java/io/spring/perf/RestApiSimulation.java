@@ -22,21 +22,21 @@ public class RestApiSimulation extends Simulation {
           .asLongAs(session -> PerfConfig.running())
           .on(
               steps(
-                  listArticles(),
-                  listArticlesByTag(),
-                  listArticlesByAuthor(),
-                  listArticlesFavoritedBy(),
-                  listArticlesWithOffset(),
-                  articleFeed(),
-                  getSeedArticle(),
-                  createArticle(),
-                  getNewArticle(),
-                  updateArticle(),
-                  commentOn("#{newSlug}"),
-                  getComments("#{newSlug}"),
-                  tags(),
-                  deleteArticle(),
-                  think()));
+                      listArticles(),
+                      listArticlesByTag(),
+                      listArticlesByAuthor(),
+                      listArticlesFavoritedBy(),
+                      listArticlesWithOffset(),
+                      articleFeed(),
+                      getSeedArticle(),
+                      createArticle(),
+                      getNewArticle(),
+                      updateArticle(),
+                      commentOn("#{newSlug}"),
+                      getComments("#{newSlug}"),
+                      tags(),
+                      deleteArticle())
+                  .exec(think()));
 
   {
     setUp(rest.injectOpen(PerfConfig.injection()))
