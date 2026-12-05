@@ -19,7 +19,7 @@ GraphQL journeys delete the articles they create; the combined mix keeps its new
 
 ```bash
 docker run -d --name rw-pg -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld -e POSTGRES_DB=realworld \
-  -p 5432:5432 postgres:16 -c max_connections=200
+  -p 127.0.0.1:5432:5432 postgres:16 -c max_connections=200
 ./gradlew bootJar && java -jar build/libs/*-SNAPSHOT.jar   # Flyway creates the schema + the small V2 seed
 # once the app is up (seed needs the migrated schema; run it once per fresh database):
 docker exec -i rw-pg psql -q -U realworld -d realworld < perf/seed-large-dataset.sql
