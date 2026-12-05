@@ -6,6 +6,7 @@ plugins {
     id "com.diffplug.spotless" version "6.25.0"
     id 'jacoco'
     id 'info.solidsoft.pitest' version '1.19.0'
+    id 'io.gatling.gradle' version '3.11.5.2'
 }
 
 version = '0.0.1-SNAPSHOT'
@@ -169,6 +170,40 @@ pitest {
     outputFormats = ['XML', 'HTML']
     timestampedReports = false
     exportLineCoverage = true
+}
+
+// Load tests (./gradlew gatlingRun, see perf/README.md). The plugin adds the src/gatling source set and the
+// gatling-charts-highcharts (Java DSL) dependency; it never runs as part of `test`, `check` or `pitest`.
+gatling {
+    // Forward -DbaseUrl, -Dusers, -Dduration, ... to the simulation JVM (see PerfConfig).
+    systemProperties = System.properties.findAll { k, v ->
+        k in ['baseUrl', 'users', 'warmupUsers', 'warmupDuration', 'rampDuration', 'duration', 'pause']
+    }
+}
+
+// Plain `./gradlew gatlingRun` runs every simulation in turn; `--simulation <class>` still picks one.
+tasks.named('gatlingRun') {
+    runAllSimulations = true
+}
+
+// Shortcuts: ./gradlew gatlingRun-RestApiSimulation (also GraphQLSimulation, CombinedRealisticSimulation).
+['RestApiSimulation', 'GraphQLSimulation', 'CombinedRealisticSimulation'].each { simulation ->
+    tasks.register("gatlingRun-${simulation}", io.gatling.gradle.GatlingRunTask) {
+        description = "Run the ${simulation} Gatling simulation"
+        group = 'Gatling'
+        simulationClassName = "io.spring.perf.${simulation}"
+        dependsOn 'gatlingClasses'
+    }
+}
+
+// The dependency-management plugin would pin Gatling's transitive Jackson/Netty/Logback to Spring Boot's versions;
+// let the gatling* classpaths resolve the versions Gatling was built against instead.
+configurations.matching { it.name.startsWith('gatling') }.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.version) {
+            details.useVersion(details.requested.version)
+        }
+    }
 }
 
 tasks.named('generateJava') {
