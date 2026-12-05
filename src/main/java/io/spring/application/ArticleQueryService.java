@@ -149,6 +149,10 @@ public class ArticleQueryService {
   }
 
   private void fillExtraInfo(List<ArticleData> articles, User currentUser) {
+    // All listed articles may have been deleted before findArticles loaded them.
+    if (articles.isEmpty()) {
+      return;
+    }
     setFavoriteCount(articles);
     if (currentUser != null) {
       setIsFavorite(articles, currentUser);

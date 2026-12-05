@@ -386,6 +386,33 @@ public class ArticleQueryServiceTest extends DbTestBase {
     assertFavoriteCounts(pager.getData(), deleted);
   }
 
+  @Test
+  public void should_return_empty_page_when_all_listed_articles_are_deleted_before_loading() {
+    Article deleted = saveArticleToBeDeleted();
+    ArticleReadService racingReadService =
+        mock(ArticleReadService.class, AdditionalAnswers.delegatesTo(articleReadService));
+    doAnswer(
+            invocation -> {
+              articleRepository.remove(article);
+              articleRepository.remove(deleted);
+              return articleReadService.findArticles(invocation.getArgument(0));
+            })
+        .when(racingReadService)
+        .findArticles(anyList());
+    ArticleQueryService racingQueryService =
+        new ArticleQueryService(
+            racingReadService, userRelationshipReadService, articleFavoritesReadService);
+
+    ArticleDataList list =
+        racingQueryService.findRecentArticles(null, null, null, new Page(), user);
+    CursorPager<ArticleData> pager =
+        racingQueryService.findRecentArticlesWithCursor(
+            null, null, null, new CursorPageParameter<>(null, 20, Direction.NEXT), user);
+
+    Assertions.assertTrue(list.getArticleDatas().isEmpty());
+    Assertions.assertTrue(pager.getData().isEmpty());
+  }
+
   private Article saveArticleToBeDeleted() {
     Article deleted =
         new Article("deleted", "desc", "body", Arrays.asList("java"), user.getId(), new DateTime());
