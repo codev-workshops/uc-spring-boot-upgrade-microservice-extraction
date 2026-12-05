@@ -76,9 +76,12 @@ run holds a closed population of `users` concurrent users for the steady window:
 Default profile (`./gradlew gatlingRun`: 10 → 100 users over 2.5 min, then 5 min sustained, 1 s mean think time),
 run on 2026-12-05 against the boot JAR (SQL debug logging off) and Postgres 16 in Docker on the same 8-vCPU / 32 GB
 VM, with `seed-large-dataset.sql` loaded (≈ 52k articles, 2.5k users, 106k comments). Every assertion passed. The only
-errors were 2 of 3,700 `gql articles` calls in `GraphQLSimulation`: the `articles` data fetcher threw a
-`NullPointerException` (stack trace omitted by the JVM), most likely an article deleted by another user while the page
-was being assembled. This is an existing app issue, still to investigate. Throughput is the mean over the whole run, ramp included. Times are in ms. Load generator, app and database
+errors were article-list `NullPointerException`s: 1 of 2,670 `GET /articles` calls in `RestApiSimulation` (HTTP 500,
+a `Map.get(...)` lookup returned null) and 2 of 3,700 `gql articles` calls in `GraphQLSimulation` (the `articles` data
+fetcher). Most likely another user deleted an article while the page was being assembled. This is an existing app
+issue, still to investigate.
+
+Throughput is the mean over the whole run, ramp included. Times are in ms. Load generator, app and database
 share one host, so treat these as a relative baseline for regressions, not production capacity.
 
 ### RestApiSimulation
