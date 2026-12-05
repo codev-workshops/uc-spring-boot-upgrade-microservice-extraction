@@ -73,6 +73,22 @@ public class ReadCacheTest {
   }
 
   @Test
+  public void article_counts_are_evicted_when_a_username_changes() {
+    User author = newUser();
+    articleRepository.save(article(author, "java"));
+    String oldName = author.getUsername();
+    String newName = oldName + "x";
+    Assertions.assertEquals(1, articleReadService.countArticle(null, oldName, null));
+    Assertions.assertEquals(0, articleReadService.countArticle(null, newName, null));
+
+    author.update(null, newName, null, null, null);
+    userRepository.save(author);
+
+    Assertions.assertEquals(0, articleReadService.countArticle(null, oldName, null));
+    Assertions.assertEquals(1, articleReadService.countArticle(null, newName, null));
+  }
+
+  @Test
   public void statements_are_timed_in_actuator_metrics() {
     articleReadService.findBySlug("missing-" + UUID.randomUUID());
 
