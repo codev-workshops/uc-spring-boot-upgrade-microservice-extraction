@@ -75,50 +75,52 @@ run holds a closed population of `users` concurrent users for the steady window:
 
 Default profile (`./gradlew gatlingRun`: 10 → 100 users over 2.5 min, then 5 min sustained, 1 s mean think time),
 run on 2026-12-05 against the boot JAR (SQL debug logging off) and Postgres 16 in Docker on the same 8-vCPU / 32 GB
-VM, with `seed-large-dataset.sql` loaded (≈ 52k articles, 2.5k users, 106k comments). Every assertion passed, with
-0 errors. Throughput is the mean over the whole run, ramp included. Times are in ms. Load generator, app and database
+VM, with `seed-large-dataset.sql` loaded (≈ 52k articles, 2.5k users, 106k comments). Every assertion passed. The only
+errors were 2 of 3,700 `gql articles` calls in `GraphQLSimulation`: the `articles` data fetcher threw a
+`NullPointerException` (stack trace omitted by the JVM), most likely an article deleted by another user while the page
+was being assembled. This is an existing app issue, still to investigate. Throughput is the mean over the whole run, ramp included. Times are in ms. Load generator, app and database
 share one host, so treat these as a relative baseline for regressions, not production capacity.
 
 ### RestApiSimulation
 
 | Endpoint | Requests | p50 (ms) | p95 (ms) | p99 (ms) | Throughput (req/s) | Error rate |
 |---|---:|---:|---:|---:|---:|---:|
-| `POST /users` | 100 | 76 | 85 | 102 | 0.2 | 0.00% |
-| `POST /users/login` | 100 | 74 | 83 | 119 | 0.2 | 0.00% |
-| `POST /profiles/{username}/follow` | 500 | 2 | 3 | 20 | 1.1 | 0.00% |
-| `GET /articles` | 2,487 | 8 | 15 | 29 | 5.3 | 0.00% |
-| `GET /articles?tag` | 2,487 | 30 | 54 | 84 | 5.3 | 0.00% |
-| `GET /articles?author` | 2,487 | 4 | 10 | 30 | 5.3 | 0.00% |
-| `GET /articles?favorited` | 2,487 | 6 | 14 | 38 | 5.3 | 0.00% |
-| `GET /articles?offset` | 2,487 | 10 | 19 | 40 | 5.3 | 0.00% |
-| `GET /articles/feed` | 2,487 | 4 | 11 | 28 | 5.3 | 0.00% |
-| `GET /articles/{slug}` | 4,974 | 2 | 6 | 21 | 10.7 | 0.00% |
-| `POST /articles` | 2,487 | 3 | 9 | 31 | 5.3 | 0.00% |
-| `PUT /articles/{slug}` | 2,487 | 3 | 6 | 21 | 5.3 | 0.00% |
-| `POST /articles/{slug}/comments` | 2,487 | 2 | 5 | 18 | 5.3 | 0.00% |
-| `GET /articles/{slug}/comments` | 2,487 | 2 | 4 | 17 | 5.3 | 0.00% |
-| `GET /tags` | 2,487 | 1 | 3 | 12 | 5.3 | 0.00% |
-| `DELETE /articles/{slug}` | 2,487 | 2 | 5 | 22 | 5.3 | 0.00% |
-| **All requests** | 35,518 | 3 | 30 | 56 | 76.2 | 0.00% |
+| `POST /users` | 100 | 76 | 81 | 149 | 0.2 | 0.00% |
+| `POST /users/login` | 100 | 74 | 81 | 90 | 0.2 | 0.00% |
+| `POST /profiles/{username}/follow` | 500 | 2 | 2 | 4 | 1.1 | 0.00% |
+| `GET /articles` | 2,670 | 7 | 24 | 55 | 5.7 | 0.04% |
+| `GET /articles?tag` | 2,670 | 29 | 63 | 105 | 5.7 | 0.00% |
+| `GET /articles?author` | 2,670 | 4 | 16 | 46 | 5.7 | 0.00% |
+| `GET /articles?favorited` | 2,670 | 5 | 21 | 52 | 5.7 | 0.00% |
+| `GET /articles?offset` | 2,670 | 9 | 28 | 58 | 5.7 | 0.00% |
+| `GET /articles/feed` | 2,670 | 4 | 19 | 52 | 5.7 | 0.00% |
+| `GET /articles/{slug}` | 5,340 | 2 | 13 | 42 | 11.5 | 0.00% |
+| `POST /articles` | 2,670 | 3 | 21 | 50 | 5.7 | 0.00% |
+| `PUT /articles/{slug}` | 2,670 | 3 | 16 | 51 | 5.7 | 0.00% |
+| `POST /articles/{slug}/comments` | 2,670 | 2 | 14 | 40 | 5.7 | 0.00% |
+| `GET /articles/{slug}/comments` | 2,670 | 2 | 9 | 33 | 5.7 | 0.00% |
+| `GET /tags` | 2,670 | 1 | 5 | 20 | 5.7 | 0.00% |
+| `DELETE /articles/{slug}` | 2,670 | 2 | 12 | 37 | 5.7 | 0.00% |
+| **All requests** | 38,080 | 3 | 30 | 73 | 81.9 | 0.00% |
 
 ### GraphQLSimulation
 
 | Endpoint | Requests | p50 (ms) | p95 (ms) | p99 (ms) | Throughput (req/s) | Error rate |
 |---|---:|---:|---:|---:|---:|---:|
-| `gql createUser` | 100 | 76 | 80 | 82 | 0.2 | 0.00% |
-| `gql login` | 100 | 74 | 79 | 83 | 0.2 | 0.00% |
-| `gql followUser` | 500 | 2 | 3 | 3 | 1.1 | 0.00% |
-| `gql articles` | 3,379 | 8 | 16 | 86 | 7.3 | 0.00% |
-| `gql feed` | 3,379 | 9 | 18 | 112 | 7.3 | 0.00% |
-| `gql article` | 3,379 | 2 | 4 | 31 | 7.3 | 0.00% |
-| `gql createArticle` | 3,379 | 3 | 7 | 45 | 7.3 | 0.00% |
-| `gql updateArticle` | 3,379 | 3 | 6 | 46 | 7.3 | 0.00% |
-| `gql addComment` | 3,379 | 2 | 5 | 36 | 7.3 | 0.00% |
-| `gql tags` | 3,379 | 1 | 2 | 18 | 7.3 | 0.00% |
-| `gql profile.feed (nested)` | 3,379 | 5 | 10 | 50 | 7.3 | 0.00% |
-| `gql article.comments (nested)` | 3,379 | 4 | 7 | 60 | 7.3 | 0.00% |
-| `gql deleteArticle` | 3,379 | 2 | 4 | 29 | 7.3 | 0.00% |
-| **All requests** | 34,490 | 3 | 11 | 74 | 74.5 | 0.00% |
+| `gql createUser` | 100 | 77 | 115 | 145 | 0.2 | 0.00% |
+| `gql login` | 100 | 74 | 124 | 155 | 0.2 | 0.00% |
+| `gql followUser` | 500 | 2 | 7 | 26 | 1.1 | 0.00% |
+| `gql articles` | 3,700 | 9 | 70 | 143 | 8.0 | 0.05% |
+| `gql feed` | 3,700 | 10 | 72 | 147 | 8.0 | 0.00% |
+| `gql article` | 3,700 | 3 | 23 | 55 | 8.0 | 0.00% |
+| `gql createArticle` | 3,700 | 4 | 34 | 75 | 8.0 | 0.00% |
+| `gql updateArticle` | 3,700 | 3 | 29 | 56 | 8.0 | 0.00% |
+| `gql addComment` | 3,700 | 3 | 23 | 48 | 8.0 | 0.00% |
+| `gql tags` | 3,700 | 1 | 12 | 29 | 8.0 | 0.00% |
+| `gql profile.feed (nested)` | 3,700 | 6 | 41 | 76 | 8.0 | 0.00% |
+| `gql article.comments (nested)` | 3,700 | 5 | 44 | 88 | 8.0 | 0.00% |
+| `gql deleteArticle` | 3,700 | 2 | 22 | 42 | 8.0 | 0.00% |
+| **All requests** | 37,700 | 4 | 39 | 91 | 81.8 | 0.01% |
 
 ### CombinedRealisticSimulation
 
