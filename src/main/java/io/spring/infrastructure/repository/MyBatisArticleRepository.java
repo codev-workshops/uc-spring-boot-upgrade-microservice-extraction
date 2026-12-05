@@ -1,10 +1,12 @@
 package io.spring.infrastructure.repository;
 
+import io.spring.application.CacheNames;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.article.Tag;
 import io.spring.infrastructure.mybatis.mapper.ArticleMapper;
 import java.util.Optional;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,9 @@ public class MyBatisArticleRepository implements ArticleRepository {
 
   @Override
   @Transactional
+  @CacheEvict(
+      cacheNames = {CacheNames.TAGS, CacheNames.ARTICLE_COUNTS},
+      allEntries = true)
   public void save(Article article) {
     if (articleMapper.findById(article.getId()) == null) {
       createNew(article);
@@ -52,6 +57,7 @@ public class MyBatisArticleRepository implements ArticleRepository {
 
   @Override
   @Transactional
+  @CacheEvict(cacheNames = CacheNames.ARTICLE_COUNTS, allEntries = true)
   public void remove(Article article) {
     articleMapper.deleteArticleTagRelations(article.getId());
     articleMapper.delete(article.getId());

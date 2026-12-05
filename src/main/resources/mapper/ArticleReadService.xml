@@ -24,16 +24,20 @@
         left join tags T on T.id = AT.tag_id
         left join users U on U.id = A.user_id
     </sql>
-    <sql id="selectArticleIds">
-        select
-        DISTINCT(A.id) articleId, A.created_at
-        from
-        articles A
-        left join article_tags AT on A.id = AT.article_id
-        left join tags T on T.id = AT.tag_id
-        left join article_favorites AF on AF.article_id = A.id
-        left join users AU on AU.id = A.user_id
-        left join users AFU on AFU.id = AF.user_id
+    <sql id="articleFilterConditions">
+        <if test="tag != null">
+            AND exists (
+              select 1 from article_tags AT join tags T on T.id = AT.tag_id
+              where AT.article_id = A.id and T.name = #{tag})
+        </if>
+        <if test="author != null">
+            AND A.user_id in (select AU.id from users AU where AU.username = #{author})
+        </if>
+        <if test="favoritedBy != null">
+            AND exists (
+              select 1 from article_favorites AF join users AFU on AFU.id = AF.user_id
+              where AF.article_id = A.id and AFU.username = #{favoritedBy})
+        </if>
     </sql>
 
     <select id="findById" resultMap="transfer.data.articleData">
@@ -45,41 +49,17 @@
         where A.slug = #{slug}
     </select>
     <select id="queryArticles" resultMap="articleId">
-        <include refid="selectArticleIds" />
+        select A.id articleId from articles A
         <where>
-            <if test="tag != null">
-                T.name = #{tag}
-            </if>
-            <if test="author != null">
-                AND AU.username = #{author}
-            </if>
-            <if test="favoritedBy != null">
-                AND AFU.username = #{favoritedBy}
-            </if>
+            <include refid="articleFilterConditions"/>
         </where>
         order by A.created_at desc
         limit #{page.limit} offset #{page.offset}
     </select>
     <select id="countArticle" resultType="java.lang.Integer">
-        select
-        count(DISTINCT A.id)
-        from
-        articles A
-        left join article_tags AT on A.id = AT.article_id
-        left join tags T on T.id = AT.tag_id
-        left join article_favorites AF on AF.article_id = A.id
-        left join users AU on AU.id = A.user_id
-        left join users AFU on AFU.id = AF.user_id
+        select count(1) from articles A
         <where>
-            <if test="tag != null">
-                T.name = #{tag}
-            </if>
-            <if test="author != null">
-                AND AU.username = #{author}
-            </if>
-            <if test="favoritedBy != null">
-                AND AFU.username = #{favoritedBy}
-            </if>
+            <include refid="articleFilterConditions"/>
         </where>
     </select>
     <select id="findArticles" resultMap="transfer.data.articleData">
@@ -90,12 +70,13 @@
         </foreach>
         order by A.created_at desc
     </select>
-    <select id="findArticlesOfAuthors" resultMap="transfer.data.articleData">
-        <include refid="selectArticleData"/>
+    <select id="findArticleIdsOfAuthors" resultType="java.lang.String">
+        select A.id from articles A
         where A.user_id in
         <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        order by A.created_at desc
         limit #{page.limit} offset #{page.offset}
     </select>
     <select id="countFeedSize" resultType="java.lang.Integer">
@@ -119,17 +100,9 @@
         where AB.user_id = #{userId}
     </select>
     <select id="findArticlesWithCursor" resultType="java.lang.String">
-        <include refid="selectArticleIds" />
+        select A.id from articles A
         <where>
-            <if test="tag != null">
-                T.name = #{tag}
-            </if>
-            <if test="author != null">
-                AND AU.username = #{author}
-            </if>
-            <if test="favoritedBy != null">
-                AND AFU.username = #{favoritedBy}
-            </if>
+            <include refid="articleFilterConditions"/>
             <if test='page.cursor != null and page.direction.name() == "NEXT"'>
                 AND A.created_at &lt; #{page.cursor}
             </if>
@@ -145,10 +118,9 @@
         </if>
         limit #{page.queryLimit}
     </select>
-    <select id="findArticlesOfAuthorsWithCursor" resultMap="transfer.data.articleData">
-        <include refid="selectArticleData"/>
-        <where>
-        A.user_id in
+    <select id="findArticleIdsOfAuthorsWithCursor" resultType="java.lang.String">
+        select A.id from articles A
+        where A.user_id in
         <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
@@ -164,7 +136,6 @@
         <if test='page.direction.name() == "PREV"'>
             order by A.created_at asc
         </if>
-        </where>
         limit #{page.queryLimit}
     </select>
 

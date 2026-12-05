@@ -1,10 +1,12 @@
 package io.spring.infrastructure.repository;
 
+import io.spring.application.CacheNames;
 import io.spring.core.article.Tag;
 import io.spring.core.article.TagRepository;
 import io.spring.infrastructure.mybatis.mapper.TagMapper;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,7 @@ public class MyBatisTagRepository implements TagRepository {
   }
 
   @Override
+  @CacheEvict(cacheNames = CacheNames.TAGS, allEntries = true)
   public void save(Tag tag) {
     if (tagMapper.findById(tag.getId()) == null) {
       tagMapper.insert(tag);
@@ -42,6 +45,9 @@ public class MyBatisTagRepository implements TagRepository {
 
   @Override
   @Transactional
+  @CacheEvict(
+      cacheNames = {CacheNames.TAGS, CacheNames.ARTICLE_COUNTS},
+      allEntries = true)
   public void remove(Tag tag) {
     tagMapper.deleteArticleRelations(tag.getId());
     tagMapper.delete(tag.getId());

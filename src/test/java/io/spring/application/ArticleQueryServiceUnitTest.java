@@ -184,8 +184,8 @@ public class ArticleQueryServiceUnitTest {
     Assertions.assertTrue(
         articleQueryService.findUserFeedWithCursor(user, page).getData().isEmpty());
     Assertions.assertEquals(0, articleQueryService.findUserFeed(user, new Page()).getCount());
-    verify(articleReadService, never()).findArticlesOfAuthorsWithCursor(anyList(), any());
-    verify(articleReadService, never()).findArticlesOfAuthors(anyList(), any());
+    verify(articleReadService, never()).findArticleIdsOfAuthorsWithCursor(anyList(), any());
+    verify(articleReadService, never()).findArticleIdsOfAuthors(anyList(), any());
   }
 
   @Test
@@ -193,10 +193,10 @@ public class ArticleQueryServiceUnitTest {
     CursorPageParameter<DateTime> page = new CursorPageParameter<>(null, 2, Direction.PREV);
     List<String> followed = Collections.singletonList("x");
     when(userRelationshipReadService.followedUsers(eq(user.getId()))).thenReturn(followed);
-    when(articleReadService.findArticlesOfAuthorsWithCursor(eq(followed), eq(page)))
-        .thenReturn(
-            new ArrayList<>(
-                Arrays.asList(article("a3", "x"), article("a2", "x"), article("a1", "x"))));
+    when(articleReadService.findArticleIdsOfAuthorsWithCursor(eq(followed), eq(page)))
+        .thenReturn(new ArrayList<>(Arrays.asList("a3", "a2", "a1")));
+    when(articleReadService.findArticles(eq(Arrays.asList("a2", "a3"))))
+        .thenReturn(new ArrayList<>(Arrays.asList(article("a2", "x"), article("a3", "x"))));
     stubFavoriteCounts(Collections.emptyMap());
     when(articleFavoritesReadService.userFavorites(anyList(), eq(user)))
         .thenReturn(new HashSet<>());
@@ -216,7 +216,9 @@ public class ArticleQueryServiceUnitTest {
     Page page = new Page(0, 10);
     List<String> followed = Collections.singletonList("x");
     when(userRelationshipReadService.followedUsers(eq(user.getId()))).thenReturn(followed);
-    when(articleReadService.findArticlesOfAuthors(eq(followed), eq(page)))
+    when(articleReadService.findArticleIdsOfAuthors(eq(followed), eq(page)))
+        .thenReturn(new ArrayList<>(Collections.singletonList("a1")));
+    when(articleReadService.findArticles(eq(Collections.singletonList("a1"))))
         .thenReturn(new ArrayList<>(Collections.singletonList(article("a1", "x"))));
     when(articleReadService.countFeedSize(eq(followed))).thenReturn(7);
     stubFavoriteCounts(Collections.emptyMap());
@@ -229,6 +231,23 @@ public class ArticleQueryServiceUnitTest {
 
     Assertions.assertEquals(7, list.getCount());
     Assertions.assertEquals(Collections.singletonList("a1"), ids(list.getArticleDatas()));
+  }
+
+  @Test
+  public void should_keep_feed_count_when_page_is_past_the_end() {
+    Page page = new Page(100, 10);
+    List<String> followed = Collections.singletonList("x");
+    when(userRelationshipReadService.followedUsers(eq(user.getId()))).thenReturn(followed);
+    when(articleReadService.findArticleIdsOfAuthors(eq(followed), eq(page)))
+        .thenReturn(new ArrayList<>());
+    when(articleReadService.countFeedSize(eq(followed))).thenReturn(7);
+
+    ArticleDataList list = articleQueryService.findUserFeed(user, page);
+
+    Assertions.assertTrue(list.getArticleDatas().isEmpty());
+    Assertions.assertEquals(7, list.getCount());
+    verify(articleReadService, never()).findArticles(anyList());
+    verify(articleFavoritesReadService, never()).articlesFavoriteCount(anyList());
   }
 
   @Test

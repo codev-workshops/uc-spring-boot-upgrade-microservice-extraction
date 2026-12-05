@@ -1,5 +1,6 @@
 package io.spring.application.readservice;
 
+import io.spring.application.CacheNames;
 import io.spring.application.CursorPageParameter;
 import io.spring.application.Page;
 import io.spring.application.data.ArticleData;
@@ -8,6 +9,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.joda.time.DateTime;
+import org.springframework.cache.annotation.Cacheable;
 
 @Mapper
 public interface ArticleReadService {
@@ -21,6 +23,7 @@ public interface ArticleReadService {
       @Param("favoritedBy") String favoritedBy,
       @Param("page") Page page);
 
+  @Cacheable(CacheNames.ARTICLE_COUNTS)
   int countArticle(
       @Param("tag") String tag,
       @Param("author") String author,
@@ -28,10 +31,10 @@ public interface ArticleReadService {
 
   List<ArticleData> findArticles(@Param("articleIds") List<String> articleIds);
 
-  List<ArticleData> findArticlesOfAuthors(
+  List<String> findArticleIdsOfAuthors(
       @Param("authors") List<String> authors, @Param("page") Page page);
 
-  List<ArticleData> findArticlesOfAuthorsWithCursor(
+  List<String> findArticleIdsOfAuthorsWithCursor(
       @Param("authors") List<String> authors, @Param("page") CursorPageParameter page);
 
   int countFeedSize(@Param("authors") List<String> authors);

@@ -44,13 +44,7 @@ public class ArticleQueryService {
       User currentUser) {
     List<String> articleIds =
         articleReadService.findArticlesWithCursor(tag, author, favoritedBy, page);
-    if (articleIds.isEmpty()) {
-      return new CursorPager<>(new ArrayList<>(), page.getDirection(), false);
-    }
-    boolean hasExtra = CursorPager.trimToPage(articleIds, page);
-    List<ArticleData> articles = articleReadService.findArticles(articleIds);
-    fillExtraInfo(articles, currentUser);
-    return new CursorPager<>(articles, page.getDirection(), hasExtra);
+    return toCursorPager(articleIds, page, currentUser);
   }
 
   public CursorPager<ArticleData> findUserFeedWithCursor(
@@ -59,11 +53,9 @@ public class ArticleQueryService {
     if (followedUsers.isEmpty()) {
       return new CursorPager<>(new ArrayList<>(), page.getDirection(), false);
     }
-    CursorPager<ArticleData> articles =
-        CursorPager.of(
-            articleReadService.findArticlesOfAuthorsWithCursor(followedUsers, page), page);
-    fillExtraInfo(articles.getData(), user);
-    return articles;
+    List<String> articleIds =
+        articleReadService.findArticleIdsOfAuthorsWithCursor(followedUsers, page);
+    return toCursorPager(articleIds, page, user);
   }
 
   public ArticleDataList findRecentArticles(
@@ -83,9 +75,13 @@ public class ArticleQueryService {
     if (followedUsers.isEmpty()) {
       return new ArticleDataList(new ArrayList<>(), 0);
     }
-    List<ArticleData> articles = articleReadService.findArticlesOfAuthors(followedUsers, page);
-    fillExtraInfo(articles, user);
+    List<String> articleIds = articleReadService.findArticleIdsOfAuthors(followedUsers, page);
     int count = articleReadService.countFeedSize(followedUsers);
+    if (articleIds.isEmpty()) {
+      return new ArticleDataList(new ArrayList<>(), count);
+    }
+    List<ArticleData> articles = articleReadService.findArticles(articleIds);
+    fillExtraInfo(articles, user);
     return new ArticleDataList(articles, count);
   }
 
@@ -123,6 +119,17 @@ public class ArticleQueryService {
   public void recordView(String articleId, User user) {
     articleReadService.insertArticleView(
         articleId, user != null ? user.getId() : null, DateTime.now());
+  }
+
+  private CursorPager<ArticleData> toCursorPager(
+      List<String> articleIds, CursorPageParameter<DateTime> page, User currentUser) {
+    boolean hasExtra = CursorPager.trimToPage(articleIds, page);
+    if (articleIds.isEmpty()) {
+      return new CursorPager<>(new ArrayList<>(), page.getDirection(), hasExtra);
+    }
+    List<ArticleData> articles = articleReadService.findArticles(articleIds);
+    fillExtraInfo(articles, currentUser);
+    return new CursorPager<>(articles, page.getDirection(), hasExtra);
   }
 
   private Optional<ArticleData> withExtraInfo(ArticleData articleData, User user) {

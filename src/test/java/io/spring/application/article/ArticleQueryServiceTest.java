@@ -239,6 +239,45 @@ public class ArticleQueryServiceTest extends DbTestBase {
   }
 
   @Test
+  public void should_page_user_feed_by_article_newest_first() {
+    User follower = new User("follower@email.com", "follower", "123", "", "");
+    userRepository.save(follower);
+    userRepository.saveRelation(new FollowRelation(follower.getId(), user.getId()));
+    for (int i = 1; i <= 3; i++) {
+      articleRepository.save(
+          new Article(
+              "older " + i,
+              "desc",
+              "body",
+              Arrays.asList("java", "spring", "tag" + i),
+              user.getId(),
+              new DateTime().minusHours(i)));
+    }
+
+    ArticleDataList firstPage = queryService.findUserFeed(follower, new Page(0, 3));
+    Assertions.assertEquals(4, firstPage.getCount());
+    Assertions.assertEquals(3, firstPage.getArticleDatas().size());
+    Assertions.assertEquals(article.getId(), firstPage.getArticleDatas().get(0).getId());
+    Assertions.assertEquals("older 2", firstPage.getArticleDatas().get(2).getTitle());
+    Assertions.assertEquals(3, firstPage.getArticleDatas().get(1).getTagList().size());
+
+    ArticleDataList secondPage = queryService.findUserFeed(follower, new Page(3, 3));
+    Assertions.assertEquals(1, secondPage.getArticleDatas().size());
+    Assertions.assertEquals("older 3", secondPage.getArticleDatas().get(0).getTitle());
+
+    ArticleDataList pastTheEnd = queryService.findUserFeed(follower, new Page(10, 3));
+    Assertions.assertTrue(pastTheEnd.getArticleDatas().isEmpty());
+    Assertions.assertEquals(4, pastTheEnd.getCount());
+
+    CursorPager<ArticleData> cursorPage =
+        queryService.findUserFeedWithCursor(
+            follower, new CursorPageParameter<>(null, 3, Direction.NEXT));
+    Assertions.assertEquals(3, cursorPage.getData().size());
+    Assertions.assertTrue(cursorPage.hasNext());
+    Assertions.assertEquals(article.getId(), cursorPage.getData().get(0).getId());
+  }
+
+  @Test
   public void should_compute_article_stats_and_record_views() {
     User viewer = new User("viewer@email.com", "viewer", "123", "", "");
     userRepository.save(viewer);
