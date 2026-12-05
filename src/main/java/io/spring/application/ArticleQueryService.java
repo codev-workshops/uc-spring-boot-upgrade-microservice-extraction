@@ -176,8 +176,10 @@ public class ArticleQueryService {
             articles.stream().map(ArticleData::getId).collect(toList()));
     Map<String, Integer> countMap = new HashMap<>();
     favoritesCounts.forEach(item -> countMap.put(item.getId(), item.getCount()));
+    // An article deleted after the page was loaded has no row here; treat it as unfavorited.
     articles.forEach(
-        articleData -> articleData.setFavoritesCount(countMap.get(articleData.getId())));
+        articleData ->
+            articleData.setFavoritesCount(countMap.getOrDefault(articleData.getId(), 0)));
   }
 
   private void setIsFavorite(List<ArticleData> articles, User currentUser) {
