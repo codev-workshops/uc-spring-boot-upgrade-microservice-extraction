@@ -1,5 +1,6 @@
 package io.spring.perf;
 
+import static io.gatling.javaapi.core.CoreDsl.atOnceUsers;
 import static io.gatling.javaapi.core.CoreDsl.rampUsers;
 import static io.gatling.javaapi.http.HttpDsl.http;
 
@@ -47,11 +48,18 @@ final class PerfConfig {
 
   static List<OpenInjectionStep> injection() {
     List<OpenInjectionStep> steps = new ArrayList<>();
-    steps.add(rampUsers(WARMUP_USERS).during(WARMUP_DURATION));
+    steps.add(ramp(WARMUP_USERS, WARMUP_DURATION));
     if (USERS > WARMUP_USERS) {
-      steps.add(rampUsers(USERS - WARMUP_USERS).during(RAMP_DURATION));
+      steps.add(ramp(USERS - WARMUP_USERS, RAMP_DURATION));
     }
     return steps;
+  }
+
+  /** Gatling's ramp starts no users over a sub-second duration, so start those all at once. */
+  private static OpenInjectionStep ramp(int users, Duration duration) {
+    return duration.compareTo(Duration.ofSeconds(1)) < 0
+        ? atOnceUsers(users)
+        : rampUsers(users).during(duration);
   }
 
   /**
