@@ -388,6 +388,25 @@ public class ArticleQueryServiceTest extends DbTestBase {
 
   @Test
   public void should_return_empty_page_when_all_listed_articles_are_deleted_before_loading() {
+    ArticleDataList list =
+        queryServiceDeletingAllBeforePageLoad()
+            .findRecentArticles(null, null, null, new Page(), user);
+
+    Assertions.assertTrue(list.getArticleDatas().isEmpty());
+  }
+
+  @Test
+  public void
+      should_return_empty_cursor_page_when_all_listed_articles_are_deleted_before_loading() {
+    CursorPager<ArticleData> pager =
+        queryServiceDeletingAllBeforePageLoad()
+            .findRecentArticlesWithCursor(
+                null, null, null, new CursorPageParameter<>(null, 20, Direction.NEXT), user);
+
+    Assertions.assertTrue(pager.getData().isEmpty());
+  }
+
+  private ArticleQueryService queryServiceDeletingAllBeforePageLoad() {
     Article deleted = saveArticleToBeDeleted();
     ArticleReadService racingReadService =
         mock(ArticleReadService.class, AdditionalAnswers.delegatesTo(articleReadService));
@@ -399,18 +418,8 @@ public class ArticleQueryServiceTest extends DbTestBase {
             })
         .when(racingReadService)
         .findArticles(anyList());
-    ArticleQueryService racingQueryService =
-        new ArticleQueryService(
-            racingReadService, userRelationshipReadService, articleFavoritesReadService);
-
-    ArticleDataList list =
-        racingQueryService.findRecentArticles(null, null, null, new Page(), user);
-    CursorPager<ArticleData> pager =
-        racingQueryService.findRecentArticlesWithCursor(
-            null, null, null, new CursorPageParameter<>(null, 20, Direction.NEXT), user);
-
-    Assertions.assertTrue(list.getArticleDatas().isEmpty());
-    Assertions.assertTrue(pager.getData().isEmpty());
+    return new ArticleQueryService(
+        racingReadService, userRelationshipReadService, articleFavoritesReadService);
   }
 
   private Article saveArticleToBeDeleted() {
