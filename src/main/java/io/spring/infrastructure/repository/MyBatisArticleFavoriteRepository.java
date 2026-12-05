@@ -1,11 +1,13 @@
 package io.spring.infrastructure.repository;
 
+import io.spring.application.CacheNames;
 import io.spring.core.favorite.ArticleFavorite;
 import io.spring.core.favorite.ArticleFavoriteRepository;
 import io.spring.infrastructure.mybatis.mapper.ArticleFavoriteMapper;
 import java.util.Optional;
 import org.joda.time.DateTime;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -18,6 +20,7 @@ public class MyBatisArticleFavoriteRepository implements ArticleFavoriteReposito
   }
 
   @Override
+  @CacheEvict(cacheNames = CacheNames.ARTICLE_COUNTS, allEntries = true)
   public void save(ArticleFavorite articleFavorite) {
     if (mapper.find(articleFavorite.getArticleId(), articleFavorite.getUserId()) == null) {
       mapper.insert(articleFavorite, DateTime.now());
@@ -30,6 +33,7 @@ public class MyBatisArticleFavoriteRepository implements ArticleFavoriteReposito
   }
 
   @Override
+  @CacheEvict(cacheNames = CacheNames.ARTICLE_COUNTS, allEntries = true)
   public void remove(ArticleFavorite favorite) {
     mapper.delete(favorite);
   }
