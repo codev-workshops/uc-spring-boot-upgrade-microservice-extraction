@@ -23,6 +23,7 @@ import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.graphql.types.Article;
 import io.spring.graphql.types.ArticlesConnection;
+import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.Profile;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -353,7 +354,8 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
     CommentData commentData =
         new CommentData("c1", "body", articleData.getId(), now, now, articleData.getProfileData());
     DataFetchingEnvironment env = mock(DataFetchingEnvironment.class);
-    when(env.getLocalContext()).thenReturn(commentData);
+    when(env.getSource()).thenReturn(Comment.newBuilder().id("c1").build());
+    when(env.getLocalContext()).thenReturn(Map.of("c1", commentData));
     when(articleQueryService.findById(eq(articleData.getId()), isNull()))
         .thenReturn(Optional.of(articleData));
 
@@ -369,7 +371,8 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
     CommentData commentData =
         new CommentData("c1", "body", "missing", now, now, articleData.getProfileData());
     DataFetchingEnvironment env = mock(DataFetchingEnvironment.class);
-    when(env.getLocalContext()).thenReturn(commentData);
+    when(env.getSource()).thenReturn(Comment.newBuilder().id("c1").build());
+    when(env.getLocalContext()).thenReturn(Map.of("c1", commentData));
     when(articleQueryService.findById(eq("missing"), isNull())).thenReturn(Optional.empty());
 
     Assertions.assertThrows(
