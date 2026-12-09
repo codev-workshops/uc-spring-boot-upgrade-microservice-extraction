@@ -2,8 +2,10 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -11,7 +13,7 @@ import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.ArticleStatsQueryService;
-import io.spring.application.data.ArticleStatsData;
+import io.spring.application.data.TrendingArticleData;
 import java.util.Arrays;
 import java.util.List;
 import org.joda.time.DateTime;
@@ -39,11 +41,11 @@ public class StatsApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_get_trending_articles_ordered_by_favorite_count_desc() {
-    List<ArticleStatsData> trending =
+    List<TrendingArticleData> trending =
         Arrays.asList(
-            new ArticleStatsData("a1", "top-article", "Top Article", 0, 10, 0, 0),
-            new ArticleStatsData("a2", "second-article", "Second Article", 0, 5, 0, 0),
-            new ArticleStatsData("a3", "third-article", "Third Article", 0, 2, 0, 0));
+            new TrendingArticleData("a1", "top-article", "Top Article", 10),
+            new TrendingArticleData("a2", "second-article", "Second Article", 5),
+            new TrendingArticleData("a3", "third-article", "Third Article", 2));
 
     when(articleStatsQueryService.findTrending(any(DateTime.class))).thenReturn(trending);
 
@@ -56,6 +58,9 @@ public class StatsApiTest extends TestWithCurrentUser {
         .body("trending", hasSize(3))
         .body("trending[0].slug", equalTo("top-article"))
         .body("trending[0].favoriteCount", equalTo(10))
+        .body("trending[0]", not(hasKey("viewCount")))
+        .body("trending[0]", not(hasKey("commentCount")))
+        .body("trending[0]", not(hasKey("daysSincePublished")))
         .body("trending[1].slug", equalTo("second-article"))
         .body("trending[1].favoriteCount", equalTo(5))
         .body("trending[2].slug", equalTo("third-article"))

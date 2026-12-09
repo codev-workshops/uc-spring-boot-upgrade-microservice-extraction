@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.spring.application.ArticleStatsQueryService;
 import io.spring.application.data.ArticleStatsData;
+import io.spring.application.data.TrendingArticleData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.comment.Comment;
@@ -114,7 +115,7 @@ public class MyBatisArticleStatsRepositoryTest extends DbTestBase {
         oldArticle.getId(),
         "user-1");
 
-    List<ArticleStatsData> trending =
+    List<TrendingArticleData> trending =
         articleStatsReadService.findTrending(DateTime.now().minusDays(7));
 
     assertFalse(trending.isEmpty());

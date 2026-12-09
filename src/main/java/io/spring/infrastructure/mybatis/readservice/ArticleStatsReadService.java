@@ -1,6 +1,6 @@
 package io.spring.infrastructure.mybatis.readservice;
 
-import io.spring.application.data.ArticleStatsData;
+import io.spring.application.data.TrendingArticleData;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -12,5 +12,5 @@ public interface ArticleStatsReadService {
 
   int commentCount(@Param("articleId") String articleId);
 
-  List<ArticleStatsData> findTrending(@Param("since") DateTime since);
+  List<TrendingArticleData> findTrending(@Param("since") DateTime since);
 }

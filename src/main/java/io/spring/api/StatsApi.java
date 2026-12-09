@@ -1,7 +1,7 @@
 package io.spring.api;
 
 import io.spring.application.ArticleStatsQueryService;
-import io.spring.application.data.ArticleStatsData;
+import io.spring.application.data.TrendingArticleData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -45,7 +45,7 @@ public class StatsApi {
       })
   @GetMapping("/trending")
   public ResponseEntity<Map<String, Object>> getTrendingArticles() {
-    List<ArticleStatsData> trending =
+    List<TrendingArticleData> trending =
         articleStatsQueryService.findTrending(DateTime.now().minusDays(7));
     return ResponseEntity.ok(
         new HashMap<String, Object>() {

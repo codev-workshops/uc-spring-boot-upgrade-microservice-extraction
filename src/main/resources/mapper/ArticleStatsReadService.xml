@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="io.spring.infrastructure.mybatis.readservice.ArticleStatsReadService">
-    <resultMap id="trendingArticleStats" type="io.spring.application.data.ArticleStatsData">
+    <resultMap id="trendingArticleStats" type="io.spring.application.data.TrendingArticleData">
         <id column="id" property="articleId"/>
         <result column="slug" property="slug"/>
         <result column="title" property="title"/>

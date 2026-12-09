@@ -1,6 +1,7 @@
 package io.spring.application;
 
 import io.spring.application.data.ArticleStatsData;
+import io.spring.application.data.TrendingArticleData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.infrastructure.mybatis.readservice.ArticleFavoritesReadService;
@@ -41,11 +42,11 @@ public class ArticleStatsQueryService {
         daysSincePublished);
   }
 
-  public List<ArticleStatsData> findTrending() {
+  public List<TrendingArticleData> findTrending() {
     return findTrending(DateTime.now().minusDays(7));
   }
 
-  public List<ArticleStatsData> findTrending(DateTime since) {
+  public List<TrendingArticleData> findTrending(DateTime since) {
     return articleStatsReadService.findTrending(since);
   }
 }
