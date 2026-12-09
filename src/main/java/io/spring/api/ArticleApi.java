@@ -9,6 +9,8 @@ import io.spring.application.data.ArticleData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.service.AuthorizationService;
+import io.spring.core.stats.ArticleView;
+import io.spring.core.stats.ArticleViewRepository;
 import io.spring.core.user.User;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,13 +33,19 @@ public class ArticleApi {
   private ArticleQueryService articleQueryService;
   private ArticleRepository articleRepository;
   private ArticleCommandService articleCommandService;
+  private ArticleViewRepository articleViewRepository;
 
   @GetMapping
   public ResponseEntity<?> article(
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
     return articleQueryService
         .findBySlug(slug, user)
-        .map(articleData -> ResponseEntity.ok(articleResponse(articleData)))
+        .map(
+            articleData -> {
+              articleViewRepository.save(
+                  new ArticleView(articleData.getId(), user != null ? user.getId() : null));
+              return ResponseEntity.ok(articleResponse(articleData));
+            })
         .orElseThrow(ResourceNotFoundException::new);
   }
 

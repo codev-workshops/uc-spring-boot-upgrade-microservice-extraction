@@ -5,6 +5,7 @@ import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +19,8 @@ import io.spring.application.data.ArticleData;
 import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
+import io.spring.core.stats.ArticleView;
+import io.spring.core.stats.ArticleViewRepository;
 import io.spring.core.user.User;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -44,6 +47,8 @@ public class ArticleApiTest extends TestWithCurrentUser {
   @MockBean private ArticleRepository articleRepository;
 
   @MockBean ArticleCommandService articleCommandService;
+
+  @MockBean private ArticleViewRepository articleViewRepository;
 
   @Override
   @BeforeEach
@@ -75,12 +80,15 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .body("article.slug", equalTo(slug))
         .body("article.body", equalTo(articleData.getBody()))
         .body("article.createdAt", equalTo(ISODateTimeFormat.dateTime().withZoneUTC().print(time)));
+
+    verify(articleViewRepository).save(any(ArticleView.class));
   }
 
   @Test
   public void should_404_if_article_not_found() throws Exception {
     when(articleQueryService.findBySlug(anyString(), any())).thenReturn(Optional.empty());
     RestAssuredMockMvc.when().get("/articles/not-exists").then().statusCode(404);
+    verify(articleViewRepository, never()).save(any());
   }
 
   @Test
