@@ -10,8 +10,8 @@ repos:
       - id: gitleaks
         stages: [pre-push]
         always_run: true
-        # pre-commit sets PRE_COMMIT_FROM_REF/TO_REF on pre-push; fall back to full history.
+        # pre-commit sets PRE_COMMIT_FROM_REF/TO_REF on pre-push; `-m` includes merge-commit diffs.
         entry: >-
-          bash -c 'range=""; if [ -n "${PRE_COMMIT_FROM_REF:-}" ]; then
-          range="--log-opts=${PRE_COMMIT_FROM_REF}..${PRE_COMMIT_TO_REF}"; fi;
-          exec gitleaks git --redact --verbose $range'
+          bash -c 'opts="-m --all"; if [ -n "${PRE_COMMIT_FROM_REF:-}" ]; then
+          opts="-m ${PRE_COMMIT_FROM_REF}..${PRE_COMMIT_TO_REF}"; fi;
+          exec gitleaks git --redact --verbose --log-opts="$opts"'

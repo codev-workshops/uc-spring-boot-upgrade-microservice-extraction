@@ -33,8 +33,9 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
           rm gitleaks.tar.gz
       # Scans the full history with .gitleaks.toml; baseline findings live in .gitleaksignore.
+      # `-m` includes merge-commit diffs (e.g. a secret added while resolving a conflict).
       - name: Scan git history
-        run: ./gitleaks git . --redact --verbose --exit-code 1
+        run: ./gitleaks git . --log-opts="--all -m" --redact --verbose --exit-code 1
 
   lint:
     name: Spotless

@@ -7,6 +7,7 @@
 # Former `${JWT_SECRET:...}` fallback in application.properties (removed; rotate).
 7acb734f7e71e80318d7c9f2fe755f637a61ee79:src/main/resources/application.properties:spring-jwt-secret:9
 44a86197a4af7f39a9234464a5b8d417ec1bc6ce:src/main/resources/application.properties:spring-jwt-secret:10
+2ba4f0d8852aa193139cff87c4c1119db45b3593:src/main/resources/application.properties:spring-jwt-secret:10
 # Former dev-only Helm default JWT keys (replaced by per-install random keys; rotate).
 a2a8f6c1b8a391c92bd168c73194a468c9614ae0:helm/realworld/values-dev.yaml:spring-jwt-secret:16
 a2a8f6c1b8a391c92bd168c73194a468c9614ae0:helm/realworld/values.yaml:spring-jwt-secret:23
