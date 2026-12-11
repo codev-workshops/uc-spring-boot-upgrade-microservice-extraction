@@ -23,3 +23,8 @@ keywords = ["jwt.secret", "jwt_secret", "jwt-secret", "jwtsecret"]
 description = "JWT fixtures in tests"
 targetRules = ["jwt"]
 paths = ['''^src/test/java/.*Test\.java$''']
+
+# Untracked build output (test reports, jars, node_modules) only matters to `gitleaks dir`.
+[[allowlists]]
+description = "Build output"
+paths = ['''^build/''', '''^frontend/(node_modules|\.next)/''']
