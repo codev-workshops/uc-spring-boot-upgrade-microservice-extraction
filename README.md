@@ -36,11 +36,33 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The signing key is read from the `JWT_SECRET` environment variable; `application.properties` holds a development-only default.
+The signing key is read from the `JWT_SECRET` environment variable. There is no default: the application fails to start without it.
+
+## Configuration
+
+Secrets have no defaults in `application.properties` and must come from the environment (Kubernetes `Secret`, CI secret store, or your shell for local runs):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `JWT_SECRET` | yes | HMAC key for signing JWTs; at least 64 bytes (HS512). Generate with `openssl rand -base64 64 \| tr -d '\n'` |
+| `DB_PASSWORD` | yes | PostgreSQL password |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | no | Connection settings (defaults below) |
+
+Tests use the `test` profile (`src/test/resources/application-test.properties`), which sets an obviously fake `jwt.secret` (`test-secret-do-not-use-...`) and needs no environment variables.
+
+**Rotation:** earlier commits shipped a fallback `JWT_SECRET` in `application.properties`. It is in public git history, so treat it as compromised: any deployment that ran without `JWT_SECRET` must set a new one (this invalidates tokens signed with the old key).
+
+## Secrets detection
+
+[gitleaks](https://github.com/gitleaks/gitleaks) scans for hardcoded secrets using `.gitleaks.toml` (default rules plus a `spring-jwt-secret` rule, with JWT test fixtures allowlisted). `.gitleaksignore` holds the baseline of historical findings that were removed and must be rotated.
+
+- **CI:** the `Secrets scan (gitleaks)` job scans the full git history on every pull request and push to `main`, and fails on new findings.
+- **Pre-commit:** install [pre-commit](https://pre-commit.com) and run `pre-commit install` once per clone; `.pre-commit-config.yaml` then runs gitleaks on staged changes before each commit.
+- **Manually:** `gitleaks git .` (full history) or `gitleaks dir .` (working tree).
 
 # Database
 
-The application uses PostgreSQL. Connection settings come from environment variables (defaults in brackets): `DB_HOST` (`localhost`), `DB_PORT` (`5432`), `DB_NAME` (`realworld`), `DB_USER` (`realworld`), `DB_PASSWORD` (`realworld`).
+The application uses PostgreSQL. Connection settings come from environment variables (defaults in brackets): `DB_HOST` (`localhost`), `DB_PORT` (`5432`), `DB_NAME` (`realworld`), `DB_USER` (`realworld`), `DB_PASSWORD` (required, no default).
 
 Tests use an in-memory SQLite database (`application-test.properties`), so `./gradlew test` needs no running database. See [SCHEMA_CHANGES.md](SCHEMA_CHANGES.md) for how migrations are split per database.
 
@@ -69,6 +91,7 @@ The application includes seed data with sample users, articles, tags, comments, 
 You'll need Java 17 and a PostgreSQL database, for example:
 
     docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    export DB_PASSWORD=realworld JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
     ./gradlew bootRun
 
 Flyway creates the schema and loads the seed data on first start; data persists across restarts.
@@ -127,7 +150,8 @@ You'll need Docker installed.
     docker network create realworld
     docker run -d --name realworld-db --network realworld -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
     until docker exec realworld-db pg_isready -h localhost -U realworld -d realworld; do sleep 1; done
-    docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db spring-boot-realworld-example-app
+    docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db -e DB_PASSWORD=realworld \
+      -e JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" spring-boot-realworld-example-app
 
 # Deploy to Kubernetes with Helm
 

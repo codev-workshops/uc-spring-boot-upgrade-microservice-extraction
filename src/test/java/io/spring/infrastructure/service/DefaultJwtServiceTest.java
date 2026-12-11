@@ -49,15 +49,15 @@ public class DefaultJwtServiceTest {
   }
 
   @Test
-  public void should_accept_tokens_issued_before_jjwt_0_12_upgrade_with_default_secret() {
-    // Signed by the jjwt 0.11.2 DefaultJwtService with the default jwt.secret (HS512).
-    JwtService defaultSecretService =
+  public void should_accept_hs512_tokens_issued_before_jjwt_0_12_upgrade() {
+    // Same header/payload as a jjwt 0.11.2 HS512 token (HMAC is deterministic, so the bytes match
+    // what 0.11.2 emits for a 64+ byte secret); signed with an obviously fake test key.
+    JwtService hs512Service =
         new DefaultJwtService(
-            "nRvyYC4soFxBdZ-F-5Nnzz5USXstR1YylsTd-mA0aKtI9HUlriGrtkf-TiuDapkLiUCogO3JOK7kwZisrHp6wA",
-            3600);
+            "test-secret-do-not-use-0123456789abcdefghijklmnopqrstuvwxyz-012345", 3600);
     String token =
-        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJpc3N1ZWQtYnktamp3dC0wLjExIiwiZXhwIjo0MTAyNDQ0ODAwfQ.iksGVbetiR-eHRhDtgFzuNqlGBKY5yZ_Suzgy-nsCGMQBmMYm1yq1Oq_a1SHHUBSBdQ5t6FaQVsaYHcKpQsuSw";
+        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJpc3N1ZWQtYnktamp3dC0wLjExIiwiZXhwIjo0MTAyNDQ0ODAwfQ.KK9MerI5XwdZnML6_I-QdUEiKMOhKoVXDmq7GB9Z0h5zJFGtqbMM_eH26Z1db1CdMzyj5U8rlaqrF7K2ZG81ZQ";
     Assertions.assertEquals(
-        Optional.of("issued-by-jjwt-0.11"), defaultSecretService.getSubFromToken(token));
+        Optional.of("issued-by-jjwt-0.11"), hs512Service.getSubFromToken(token));
   }
 }
