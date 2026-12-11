@@ -57,7 +57,7 @@ Tests use the `test` profile (`src/test/resources/application-test.properties`),
 [gitleaks](https://github.com/gitleaks/gitleaks) scans for hardcoded secrets using `.gitleaks.toml` (default rules plus a `spring-jwt-secret` rule, with JWT test fixtures allowlisted). `.gitleaksignore` holds the baseline of historical findings that were removed and must be rotated.
 
 - **CI:** the `Secrets scan (gitleaks)` job scans the full git history on every pull request and push to `main`, and fails on new findings.
-- **Pre-push:** install [pre-commit](https://pre-commit.com) and run `pre-commit install` once per clone; `.pre-commit-config.yaml` installs a pre-push hook that runs gitleaks on the commits being pushed and blocks the push on a finding.
+- **Pre-commit:** install [pre-commit](https://pre-commit.com) and run `pre-commit install` once per clone; `.pre-commit-config.yaml` then runs gitleaks on staged changes before each commit.
 - **Manually:** `gitleaks git .` (full history) or `gitleaks dir .` (working tree).
 
 # Database
