@@ -1,9 +1,17 @@
-# Secrets detection before every commit. Install once per clone:
+# Secrets detection before every push. Install once per clone:
 #   pipx install pre-commit   # or: uv tool install pre-commit
-#   pre-commit install
-# Uses .gitleaks.toml and .gitleaksignore from the repo root.
+#   pre-commit install        # installs the pre-push hook (default_install_hook_types)
+# Scans only the commits being pushed, using .gitleaks.toml and .gitleaksignore.
+default_install_hook_types: [pre-push]
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.0
     hooks:
       - id: gitleaks
+        stages: [pre-push]
+        always_run: true
+        # pre-commit sets PRE_COMMIT_FROM_REF/TO_REF on pre-push; fall back to full history.
+        entry: >-
+          bash -c 'range=""; if [ -n "${PRE_COMMIT_FROM_REF:-}" ]; then
+          range="--log-opts=${PRE_COMMIT_FROM_REF}..${PRE_COMMIT_TO_REF}"; fi;
+          exec gitleaks git --redact --verbose $range'
