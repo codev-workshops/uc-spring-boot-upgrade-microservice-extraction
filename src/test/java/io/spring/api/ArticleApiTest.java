@@ -5,6 +5,7 @@ import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,15 +36,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest({ArticleApi.class})
-@Import({WebSecurityConfig.class, JacksonCustomizations.class})
+@Import({WebSecurityConfig.class, JacksonCustomizations.class, ArticleCommandService.class})
 public class ArticleApiTest extends TestWithCurrentUser {
   @Autowired private MockMvc mvc;
 
   @MockBean private ArticleQueryService articleQueryService;
 
   @MockBean private ArticleRepository articleRepository;
-
-  @MockBean ArticleCommandService articleCommandService;
 
   @Override
   @BeforeEach
@@ -75,6 +74,34 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .body("article.slug", equalTo(slug))
         .body("article.body", equalTo(articleData.getBody()))
         .body("article.createdAt", equalTo(ISODateTimeFormat.dateTime().withZoneUTC().print(time)));
+
+    verify(articleQueryService).recordView(eq(articleData.getId()), eq(null));
+  }
+
+  @Test
+  public void should_not_record_view_on_head_request() throws Exception {
+    String slug = "test-new-article";
+    DateTime time = new DateTime();
+    Article article =
+        new Article(
+            "Test New Article",
+            "Desc",
+            "Body",
+            Arrays.asList("java", "spring", "jpg"),
+            user.getId(),
+            time);
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(article, user);
+
+    when(articleQueryService.findBySlug(eq(slug), eq(user))).thenReturn(Optional.of(articleData));
+
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .head("/articles/{slug}", slug)
+        .then()
+        .statusCode(200);
+
+    verify(articleQueryService, never()).recordView(any(), any());
   }
 
   @Test
@@ -102,8 +129,6 @@ public class ArticleApiTest extends TestWithCurrentUser {
 
     when(articleRepository.findBySlug(eq(originalArticle.getSlug())))
         .thenReturn(Optional.of(originalArticle));
-    when(articleCommandService.updateArticle(eq(originalArticle), any()))
-        .thenReturn(updatedArticle);
     when(articleQueryService.findBySlug(eq(updatedArticle.getSlug()), eq(user)))
         .thenReturn(Optional.of(updatedArticleData));
 

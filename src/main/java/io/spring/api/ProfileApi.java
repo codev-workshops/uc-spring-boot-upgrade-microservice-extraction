@@ -3,11 +3,9 @@ package io.spring.api;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
-import io.spring.core.user.FollowRelation;
+import io.spring.application.user.FollowService;
 import io.spring.core.user.User;
-import io.spring.core.user.UserRepository;
-import java.util.HashMap;
-import java.util.Optional;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,60 +17,37 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(path = "profiles/{username}")
+@RequestMapping(path = "/profiles/{username}")
 @AllArgsConstructor
 public class ProfileApi {
-  private ProfileQueryService profileQueryService;
-  private UserRepository userRepository;
+  private final ProfileQueryService profileQueryService;
+  private final FollowService followService;
 
   @GetMapping
-  public ResponseEntity getProfile(
+  public ResponseEntity<Map<String, ProfileData>> getProfile(
       @PathVariable("username") String username, @AuthenticationPrincipal User user) {
-    return profileQueryService
-        .findByUsername(username, user)
-        .map(this::profileResponse)
-        .orElseThrow(ResourceNotFoundException::new);
+    return profileResponse(username, user);
   }
 
   @PostMapping(path = "follow")
-  public ResponseEntity follow(
+  public ResponseEntity<Map<String, ProfileData>> follow(
       @PathVariable("username") String username, @AuthenticationPrincipal User user) {
-    return userRepository
-        .findByUsername(username)
-        .map(
-            target -> {
-              FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
-              userRepository.saveRelation(followRelation);
-              return profileResponse(profileQueryService.findByUsername(username, user).get());
-            })
-        .orElseThrow(ResourceNotFoundException::new);
+    followService.follow(username, user);
+    return profileResponse(username, user);
   }
 
   @DeleteMapping(path = "follow")
-  public ResponseEntity unfollow(
+  public ResponseEntity<Map<String, ProfileData>> unfollow(
       @PathVariable("username") String username, @AuthenticationPrincipal User user) {
-    Optional<User> userOptional = userRepository.findByUsername(username);
-    if (userOptional.isPresent()) {
-      User target = userOptional.get();
-      return userRepository
-          .findRelation(user.getId(), target.getId())
-          .map(
-              relation -> {
-                userRepository.removeRelation(relation);
-                return profileResponse(profileQueryService.findByUsername(username, user).get());
-              })
-          .orElseThrow(ResourceNotFoundException::new);
-    } else {
-      throw new ResourceNotFoundException();
-    }
+    followService.unfollow(username, user);
+    return profileResponse(username, user);
   }
 
-  private ResponseEntity profileResponse(ProfileData profile) {
-    return ResponseEntity.ok(
-        new HashMap<String, Object>() {
-          {
-            put("profile", profile);
-          }
-        });
+  private ResponseEntity<Map<String, ProfileData>> profileResponse(String username, User user) {
+    ProfileData profile =
+        profileQueryService
+            .findByUsername(username, user)
+            .orElseThrow(ResourceNotFoundException::new);
+    return ResponseEntity.ok(Map.of("profile", profile));
   }
 }

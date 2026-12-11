@@ -36,11 +36,35 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The secret key is stored in `application.properties`.
+The signing key is read from the `JWT_SECRET` environment variable. There is no default: the application fails to start without it.
+
+## Configuration
+
+Secrets have no defaults in `application.properties` and must come from the environment (Kubernetes `Secret`, CI secret store, or your shell for local runs):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `JWT_SECRET` | yes | HMAC key for signing JWTs; at least 64 bytes (HS512). Generate with `openssl rand -base64 64 \| tr -d '\n'` |
+| `DB_PASSWORD` | yes | PostgreSQL password |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | no | Connection settings (defaults below) |
+
+Tests use the `test` profile (`src/test/resources/application-test.properties`), which sets an obviously fake `jwt.secret` (`test-secret-do-not-use-...`) and needs no environment variables.
+
+**Rotation:** earlier commits shipped a fallback `JWT_SECRET` in `application.properties`. It is in public git history, so treat it as compromised: any deployment that ran without `JWT_SECRET` must set a new one (this invalidates tokens signed with the old key).
+
+## Secrets detection
+
+[gitleaks](https://github.com/gitleaks/gitleaks) scans for hardcoded secrets using `.gitleaks.toml` (default rules plus a `spring-jwt-secret` rule, with JWT test fixtures allowlisted). `.gitleaksignore` holds the baseline of historical findings that were removed and must be rotated.
+
+- **CI:** the `Secrets scan (gitleaks)` job scans the full git history on every pull request and push to `main`, and fails on new findings.
+- **Pre-commit:** install [pre-commit](https://pre-commit.com) and run `pre-commit install` once per clone; `.pre-commit-config.yaml` then runs gitleaks on staged changes before each commit.
+- **Manually:** `gitleaks git .` (full history) or `gitleaks dir .` (working tree).
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+The application uses PostgreSQL. Connection settings come from environment variables (defaults in brackets): `DB_HOST` (`localhost`), `DB_PORT` (`5432`), `DB_NAME` (`realworld`), `DB_USER` (`realworld`), `DB_PASSWORD` (required, no default).
+
+Tests use an in-memory SQLite database (`application-test.properties`), so `./gradlew test` needs no running database. See [SCHEMA_CHANGES.md](SCHEMA_CHANGES.md) for how migrations are split per database.
 
 ## Sample Data & Login Credentials
 
@@ -64,11 +88,13 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 ## Backend (Spring Boot)
 
-You'll need Java 11 installed.
+You'll need Java 17 and a PostgreSQL database, for example:
 
+    docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    export DB_PASSWORD=realworld JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
     ./gradlew bootRun
 
-**Note**: `bootRun` automatically cleans and recreates the database with seed data on each run to avoid Flyway migration conflicts during development.
+Flyway creates the schema and loads the seed data on first start; data persists across restarts.
 
 To test that it works, open a browser tab at http://localhost:8080/tags .  
 Alternatively, you can run
@@ -93,14 +119,94 @@ npm run dev
 
 The frontend will run on http://localhost:3000 and connect to the backend on port 8080.
 
-**Note**: The `npm run dev` script includes `NODE_OPTIONS=--openssl-legacy-provider` for compatibility with newer Node versions, but Node 14-16 is still recommended for best compatibility.
+**Note**: On Node 17+ (OpenSSL 3), webpack 4 needs `NODE_OPTIONS=--openssl-legacy-provider` for `npm run dev` and `npm run build`. Node 14-16 (and the `node:16` Docker image) need no extra flags.
+
+### How the frontend reaches the backend
+
+The browser calls the backend through the same-origin path prefix `/api` (e.g. `/api/articles` → backend `/articles`). Server-side rendering (`getInitialProps`) calls the backend directly. The frontend's own `pages/api/[...path].ts` route proxies `/api/*` to the backend, so the same setup works in `npm run dev`, in `docker run` and behind an Ingress.
+
+| Variable | When read | Default | Purpose |
+| --- | --- | --- | --- |
+| `BACKEND_INTERNAL_URL` | runtime (Next server only) | `http://localhost:8080` | Backend base URL for SSR fetches and the `/api` proxy |
+| `NEXT_PUBLIC_API_URL` | **build time** (inlined into the browser bundle) | unset → `/api` | Optional absolute backend URL for the browser; leave unset so one image works everywhere |
+| `PORT` | runtime | `3000` | Port `next start` listens on |
+
+### Frontend Docker image
+
+```bash
+cd frontend
+docker build -t realworld-frontend .
+docker run -p 3000:3000 --add-host=host.docker.internal:host-gateway \
+  -e BACKEND_INTERNAL_URL=http://host.docker.internal:8080 realworld-frontend
+```
+
+Behind an Ingress, either send every path to the frontend (port 3000) and let it proxy `/api`, or route the `/api` prefix straight to the backend (port 8080) with the `/api` prefix stripped and everything else to the frontend. The backend has no `/api` context path, so the prefix must be stripped.
 
 # Try it out with [Docker](https://www.docker.com/)
 
 You'll need Docker installed.
 	
     ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
-    docker run -p 8081:8080 spring-boot-realworld-example-app
+    docker network create realworld
+    docker run -d --name realworld-db --network realworld -e POSTGRES_DB=realworld -e POSTGRES_USER=realworld -e POSTGRES_PASSWORD=realworld postgres:15
+    until docker exec realworld-db pg_isready -h localhost -U realworld -d realworld; do sleep 1; done
+    docker run -p 8081:8080 --network realworld -e DB_HOST=realworld-db -e DB_PASSWORD=realworld \
+      -e JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" spring-boot-realworld-example-app
+
+# Deploy to Kubernetes with Helm
+
+The `helm/realworld/` chart deploys the Spring Boot backend, Next.js frontend, Ingress (`ingress-nginx`), optional HPA, and an optional in-cluster PostgreSQL instance.
+
+## 1. Build both container images
+
+```bash
+# Backend image (Spring Boot Cloud Native Buildpacks; requires Java 17)
+./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
+
+# Frontend image (leave NEXT_PUBLIC_API_URL unset so one image works across environments)
+docker build -t realworld-frontend ./frontend
+```
+
+> **Note (Docker Engine 29+):** `bootBuildImage` (still true on Spring Boot 3.2.12) uses Docker API `v1.24`, which Docker Engine 29+ (`MinAPI >= 1.40`) rejects. On Docker 29+, build the fat JAR (`./gradlew bootJar`) and wrap `build/libs/*.jar` in an `eclipse-temurin:17-jre` image tagged `spring-boot-realworld-example-app:latest`.
+
+If deploying to a local `kind` cluster, load both images into the cluster:
+
+```bash
+kind load docker-image spring-boot-realworld-example-app:latest realworld-frontend:latest
+```
+
+## 2. Configuration and secrets
+
+The chart wires non-secret settings via a `ConfigMap` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, optional `SPRING_PROFILES_ACTIVE`) and sensitive values via a `Secret` (`DB_PASSWORD`, `JWT_SECRET`). The frontend receives `BACKEND_INTERNAL_URL` pointing at the backend `ClusterIP` Service (`:8080`).
+
+- **PostgreSQL**: Enabled in-cluster by default in `values-dev.yaml` (`postgres.enabled: true`, 1-replica Deployment + PVC). Disabled in `values-prod.yaml`, where `config.dbHost` must point to an external managed PostgreSQL instance; Flyway runs migrations and seed scripts on backend startup (the backend waits for Postgres via an init container).
+- **Secrets**: `JWT_SECRET` must be at least 64 bytes (HS512). In production, do not commit credentials in values files — create a Kubernetes `Secret` via an external secrets manager (External Secrets Operator, Sealed Secrets, Vault, etc.) containing `DB_PASSWORD` and `JWT_SECRET`, and set `secret.existingSecret`.
+- **Ingress routing**: `/api/*` routes to the backend (`:8080`) with the `/api` prefix stripped (`rewrite-target: /$2`), and `/*` routes to the frontend (`:3000`). Bare `/user`, `/profile`, and `/articles` paths stay on the frontend.
+
+## 3. Install on a local cluster (dev)
+
+With `ingress-nginx` installed on your cluster:
+
+```bash
+helm install realworld ./helm/realworld -f helm/realworld/values-dev.yaml
+```
+
+Wait for all pods to become ready, then test through the Ingress (using the `realworld.local` Host header):
+
+```bash
+curl -H "Host: realworld.local" http://localhost/api/tags
+curl -H "Host: realworld.local" http://localhost/
+```
+
+## 4. Production deployment
+
+`helm/realworld/values-prod.yaml` disables in-cluster Postgres, omits Flyway seed migrations, enforces PostgreSQL TLS (`dbSslMode: verify-full`, verified against the CA in the `realworld-db-ca` Secret set by `config.dbCaCert`; create it from your provider's CA bundle, e.g. `kubectl create secret generic realworld-db-ca --from-file=ca.crt=global-bundle.pem` for AWS RDS), enables the backend HPA (min 2, max 10, 70% CPU), raises resource limits, pins image tags, and enables TLS with `cert-manager` annotations. Tag and push both images to your registry matching `backend.image` and `frontend.image` in `values-prod.yaml` before deploying:
+
+```bash
+helm upgrade --install realworld ./helm/realworld -f helm/realworld/values-prod.yaml \
+  --set config.dbHost=postgres.prod.example.com \
+  --set secret.existingSecret=realworld-prod-secrets
+```
 
 # Try it out with a RealWorld frontend
 

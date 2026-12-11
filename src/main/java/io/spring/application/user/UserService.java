@@ -1,14 +1,15 @@
 package io.spring.application.user;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Valid;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import javax.validation.Constraint;
-import javax.validation.ConstraintValidator;
-import javax.validation.ConstraintValidatorContext;
-import javax.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,18 +18,20 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Validated
 public class UserService {
-  private UserRepository userRepository;
-  private String defaultImage;
-  private PasswordEncoder passwordEncoder;
+  private final UserRepository userRepository;
+  private final String defaultImage;
+  private final PasswordEncoder passwordEncoder;
+  private final MeterRegistry meterRegistry;
 
-  @Autowired
   public UserService(
       UserRepository userRepository,
       @Value("${image.default}") String defaultImage,
-      PasswordEncoder passwordEncoder) {
+      PasswordEncoder passwordEncoder,
+      MeterRegistry meterRegistry) {
     this.userRepository = userRepository;
     this.defaultImage = defaultImage;
     this.passwordEncoder = passwordEncoder;
+    this.meterRegistry = meterRegistry;
   }
 
   public User createUser(@Valid RegisterParam registerParam) {
@@ -40,6 +43,7 @@ public class UserService {
             "",
             defaultImage);
     userRepository.save(user);
+    meterRegistry.counter("users.registered").increment();
     return user;
   }
 
@@ -53,6 +57,7 @@ public class UserService {
         updateUserParam.getBio(),
         updateUserParam.getImage());
     userRepository.save(user);
+    meterRegistry.counter("users.updated").increment();
   }
 }
 
@@ -69,38 +74,41 @@ public class UserService {
 
 class UpdateUserValidator implements ConstraintValidator<UpdateUserConstraint, UpdateUserCommand> {
 
-  @Autowired private UserRepository userRepository;
+  private final UserRepository userRepository;
+
+  UpdateUserValidator(UserRepository userRepository) {
+    this.userRepository = userRepository;
+  }
 
   @Override
   public boolean isValid(UpdateUserCommand value, ConstraintValidatorContext context) {
-    String inputEmail = value.getParam().getEmail();
-    String inputUsername = value.getParam().getUsername();
-    final User targetUser = value.getTargetUser();
-
+    User targetUser = value.getTargetUser();
     boolean isEmailValid =
-        userRepository.findByEmail(inputEmail).map(user -> user.equals(targetUser)).orElse(true);
+        isFreeOrOwnedBy(userRepository.findByEmail(value.getParam().getEmail()), targetUser);
     boolean isUsernameValid =
-        userRepository
-            .findByUsername(inputUsername)
-            .map(user -> user.equals(targetUser))
-            .orElse(true);
+        isFreeOrOwnedBy(userRepository.findByUsername(value.getParam().getUsername()), targetUser);
     if (isEmailValid && isUsernameValid) {
       return true;
-    } else {
-      context.disableDefaultConstraintViolation();
-      if (!isEmailValid) {
-        context
-            .buildConstraintViolationWithTemplate("email already exist")
-            .addPropertyNode("email")
-            .addConstraintViolation();
-      }
-      if (!isUsernameValid) {
-        context
-            .buildConstraintViolationWithTemplate("username already exist")
-            .addPropertyNode("username")
-            .addConstraintViolation();
-      }
-      return false;
     }
+    context.disableDefaultConstraintViolation();
+    if (!isEmailValid) {
+      addViolation(context, "email", "email already exist");
+    }
+    if (!isUsernameValid) {
+      addViolation(context, "username", "username already exist");
+    }
+    return false;
+  }
+
+  private static boolean isFreeOrOwnedBy(Optional<User> existing, User targetUser) {
+    return existing.map(user -> user.equals(targetUser)).orElse(true);
+  }
+
+  private static void addViolation(
+      ConstraintValidatorContext context, String property, String message) {
+    context
+        .buildConstraintViolationWithTemplate(message)
+        .addPropertyNode(property)
+        .addConstraintViolation();
   }
 }

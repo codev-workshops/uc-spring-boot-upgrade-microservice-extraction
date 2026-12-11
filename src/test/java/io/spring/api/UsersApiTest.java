@@ -7,19 +7,23 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.UserQueryService;
 import io.spring.application.data.UserData;
+import io.spring.application.readservice.UserReadService;
+import io.spring.application.user.AuthService;
 import io.spring.application.user.UserService;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
-import io.spring.infrastructure.mybatis.readservice.UserReadService;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,8 +38,10 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({
   WebSecurityConfig.class,
   UserQueryService.class,
+  AuthService.class,
   BCryptPasswordEncoder.class,
-  JacksonCustomizations.class
+  JacksonCustomizations.class,
+  SimpleMeterRegistry.class
 })
 public class UsersApiTest {
   @Autowired private MockMvc mvc;
@@ -49,6 +55,8 @@ public class UsersApiTest {
   @MockBean private UserService userService;
 
   @Autowired private PasswordEncoder passwordEncoder;
+
+  @Autowired private MeterRegistry meterRegistry;
 
   private String defaultAvatar;
 
@@ -217,6 +225,8 @@ public class UsersApiTest {
           }
         };
 
+    double before = loginCount("success");
+
     given()
         .contentType("application/json")
         .body(param)
@@ -229,7 +239,7 @@ public class UsersApiTest {
         .body("user.bio", equalTo(""))
         .body("user.image", equalTo(defaultAvatar))
         .body("user.token", equalTo("123"));
-    ;
+    Assertions.assertEquals(before + 1, loginCount("success"));
   }
 
   @Test
@@ -258,6 +268,8 @@ public class UsersApiTest {
           }
         };
 
+    double before = loginCount("failure");
+
     given()
         .contentType("application/json")
         .body(param)
@@ -267,5 +279,10 @@ public class UsersApiTest {
         .then()
         .statusCode(422)
         .body("message", equalTo("invalid email or password"));
+    Assertions.assertEquals(before + 1, loginCount("failure"));
+  }
+
+  private double loginCount(String outcome) {
+    return meterRegistry.counter("users.login", "outcome", outcome).count();
   }
 }

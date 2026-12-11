@@ -1,0 +1,30 @@
+# gitleaks configuration: https://github.com/gitleaks/gitleaks#configuration
+# Run locally with `gitleaks git .` (full history) or `gitleaks dir .` (working tree).
+title = "realworld gitleaks config"
+
+[extend]
+useDefault = true
+
+# Catches a literal Spring signing key, including a `${JWT_SECRET:<fallback>}` default.
+[[rules]]
+id = "spring-jwt-secret"
+description = "Hardcoded JWT signing key in Spring configuration"
+regex = '''(?i)(?:jwt[._-]?secret|JWT_SECRET)\s*[=:]\s*["']?(?:\$\{[A-Z0-9_]+:)?([A-Za-z0-9+/_=-]{16,})'''
+secretGroup = 1
+keywords = ["jwt.secret", "jwt_secret", "jwt-secret", "jwtsecret"]
+
+  [[rules.allowlists]]
+  description = "Obviously fake test-only values"
+  regexTarget = "match"
+  regexes = ['''test-secret-do-not-use''']
+
+# JWT fixtures in unit tests are signed with throwaway test keys or are long expired.
+[[allowlists]]
+description = "JWT fixtures in tests"
+targetRules = ["jwt"]
+paths = ['''^src/test/java/.*Test\.java$''']
+
+# Untracked build output (test reports, jars, node_modules) only matters to `gitleaks dir`.
+[[allowlists]]
+description = "Build output"
+paths = ['''^build/''', '''^frontend/(node_modules|\.next)/''']
