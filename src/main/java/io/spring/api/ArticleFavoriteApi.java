@@ -8,6 +8,7 @@ import io.spring.core.article.ArticleRepository;
 import io.spring.core.favorite.ArticleFavorite;
 import io.spring.core.favorite.ArticleFavoriteRepository;
 import io.spring.core.user.User;
+import io.spring.infrastructure.observability.ArticleMetrics;
 import java.util.HashMap;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,7 @@ public class ArticleFavoriteApi {
   private ArticleFavoriteRepository articleFavoriteRepository;
   private ArticleRepository articleRepository;
   private ArticleQueryService articleQueryService;
+  private ArticleMetrics articleMetrics;
 
   @PostMapping
   public ResponseEntity favoriteArticle(
@@ -33,6 +35,7 @@ public class ArticleFavoriteApi {
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
     ArticleFavorite articleFavorite = new ArticleFavorite(article.getId(), user.getId());
     articleFavoriteRepository.save(articleFavorite);
+    articleMetrics.recordArticleFavorited();
     return responseArticleData(articleQueryService.findBySlug(slug, user).get());
   }
 
@@ -46,6 +49,7 @@ public class ArticleFavoriteApi {
         .ifPresent(
             favorite -> {
               articleFavoriteRepository.remove(favorite);
+              articleMetrics.recordArticleUnfavorited();
             });
     return responseArticleData(articleQueryService.findBySlug(slug, user).get());
   }

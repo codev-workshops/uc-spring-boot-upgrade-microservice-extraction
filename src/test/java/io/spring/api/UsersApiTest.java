@@ -17,6 +17,7 @@ import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.mybatis.readservice.UserReadService;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,8 @@ public class UsersApiTest {
   @MockBean private UserReadService userReadService;
 
   @MockBean private UserService userService;
+
+  @MockBean private UserMetrics userMetrics;
 
   @Autowired private PasswordEncoder passwordEncoder;
 

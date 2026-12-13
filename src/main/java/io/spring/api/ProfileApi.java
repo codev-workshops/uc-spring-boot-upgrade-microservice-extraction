@@ -6,6 +6,7 @@ import io.spring.application.data.ProfileData;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.util.HashMap;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfileApi {
   private ProfileQueryService profileQueryService;
   private UserRepository userRepository;
+  private UserMetrics userMetrics;
 
   @GetMapping
   public ResponseEntity getProfile(
@@ -43,6 +45,7 @@ public class ProfileApi {
             target -> {
               FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
               userRepository.saveRelation(followRelation);
+              userMetrics.recordUserFollowed();
               return profileResponse(profileQueryService.findByUsername(username, user).get());
             })
         .orElseThrow(ResourceNotFoundException::new);
@@ -59,6 +62,7 @@ public class ProfileApi {
           .map(
               relation -> {
                 userRepository.removeRelation(relation);
+                userMetrics.recordUserUnfollowed();
                 return profileResponse(profileQueryService.findByUsername(username, user).get());
               })
           .orElseThrow(ResourceNotFoundException::new);
