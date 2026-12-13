@@ -52,14 +52,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         .permitAll()
         .antMatchers("/graphql")
         .permitAll()
-        .antMatchers(
-            HttpMethod.GET,
-            "/actuator/health",
-            "/actuator/health/**",
-            "/actuator/info",
-            "/actuator/metrics",
-            "/actuator/metrics/**",
-            "/actuator/prometheus")
+        .antMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info")
         .permitAll()
         .antMatchers(HttpMethod.GET, "/articles/feed")
         .authenticated()

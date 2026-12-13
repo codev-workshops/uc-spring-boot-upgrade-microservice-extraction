@@ -1,6 +1,7 @@
 package io.spring.infrastructure.observability;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,32 +30,26 @@ public class ObservabilityIntegrationTest {
   @Autowired private TestRestTemplate restTemplate;
 
   @Test
-  public void should_expose_actuator_health_info_metrics_and_prometheus_endpoints()
+  public void should_expose_public_health_and_info_and_protect_metrics_endpoints()
       throws Exception {
     ResponseEntity<String> health = restTemplate.getForEntity("/actuator/health", String.class);
     assertEquals(HttpStatus.OK, health.getStatusCode());
     JsonNode healthJson = objectMapper.readTree(health.getBody());
     assertEquals("UP", healthJson.get("status").asText());
+    assertFalse(healthJson.has("components"));
 
     ResponseEntity<String> info = restTemplate.getForEntity("/actuator/info", String.class);
     assertEquals(HttpStatus.OK, info.getStatusCode());
     JsonNode infoJson = objectMapper.readTree(info.getBody());
     assertEquals("realworld-conduit", infoJson.path("app").path("name").asText());
 
-    ResponseEntity<String> metrics = restTemplate.getForEntity("/actuator/metrics", String.class);
-    assertEquals(HttpStatus.OK, metrics.getStatusCode());
-    assertNotNull(metrics.getBody());
-    assertTrue(metrics.getBody().contains("articles.created"));
-    assertTrue(metrics.getBody().contains("users.registered"));
+    ResponseEntity<String> unauthMetrics =
+        restTemplate.getForEntity("/actuator/metrics", String.class);
+    assertEquals(HttpStatus.UNAUTHORIZED, unauthMetrics.getStatusCode());
 
-    ResponseEntity<String> prometheus =
+    ResponseEntity<String> unauthPrometheus =
         restTemplate.getForEntity("/actuator/prometheus", String.class);
-    assertEquals(HttpStatus.OK, prometheus.getStatusCode());
-    assertNotNull(prometheus.getBody());
-    assertTrue(prometheus.getBody().contains("articles_created_total"));
-    assertTrue(prometheus.getBody().contains("users_registered_total"));
-    assertTrue(prometheus.getBody().contains("users_login_attempts_total"));
-    assertTrue(prometheus.getBody().contains("application=\"realworld-conduit\""));
+    assertEquals(HttpStatus.UNAUTHORIZED, unauthPrometheus.getStatusCode());
   }
 
   @Test
@@ -109,6 +104,13 @@ public class ObservabilityIntegrationTest {
     authHeaders.setContentType(MediaType.APPLICATION_JSON);
     authHeaders.set("Authorization", "Token " + token);
 
+    ResponseEntity<String> authHealth =
+        restTemplate.exchange(
+            "/actuator/health", HttpMethod.GET, new HttpEntity<>(authHeaders), String.class);
+    assertEquals(HttpStatus.OK, authHealth.getStatusCode());
+    JsonNode authHealthJson = objectMapper.readTree(authHealth.getBody());
+    assertTrue(authHealthJson.has("components"));
+
     Map<String, Object> articleBody = new HashMap<>();
     articleBody.put("title", "Observability Article " + suffix);
     articleBody.put("description", "Testing custom metrics");
@@ -123,24 +125,42 @@ public class ObservabilityIntegrationTest {
             String.class);
     assertEquals(HttpStatus.OK, articleResp.getStatusCode());
 
+    ResponseEntity<String> metrics =
+        restTemplate.exchange(
+            "/actuator/metrics", HttpMethod.GET, new HttpEntity<>(authHeaders), String.class);
+    assertEquals(HttpStatus.OK, metrics.getStatusCode());
+    assertNotNull(metrics.getBody());
+    assertTrue(metrics.getBody().contains("articles.created"));
+    assertTrue(metrics.getBody().contains("users.registered"));
+
     ResponseEntity<String> usersRegisteredMetric =
-        restTemplate.getForEntity("/actuator/metrics/users.registered", String.class);
+        restTemplate.exchange(
+            "/actuator/metrics/users.registered",
+            HttpMethod.GET,
+            new HttpEntity<>(authHeaders),
+            String.class);
     assertEquals(HttpStatus.OK, usersRegisteredMetric.getStatusCode());
     JsonNode usersRegisteredJson = objectMapper.readTree(usersRegisteredMetric.getBody());
     assertTrue(usersRegisteredJson.path("measurements").get(0).path("value").asDouble() >= 1.0);
 
     ResponseEntity<String> articlesCreatedMetric =
-        restTemplate.getForEntity("/actuator/metrics/articles.created", String.class);
+        restTemplate.exchange(
+            "/actuator/metrics/articles.created",
+            HttpMethod.GET,
+            new HttpEntity<>(authHeaders),
+            String.class);
     assertEquals(HttpStatus.OK, articlesCreatedMetric.getStatusCode());
     JsonNode articlesCreatedJson = objectMapper.readTree(articlesCreatedMetric.getBody());
     assertTrue(articlesCreatedJson.path("measurements").get(0).path("value").asDouble() >= 1.0);
 
     ResponseEntity<String> prometheus =
-        restTemplate.getForEntity("/actuator/prometheus", String.class);
+        restTemplate.exchange(
+            "/actuator/prometheus", HttpMethod.GET, new HttpEntity<>(authHeaders), String.class);
     assertEquals(HttpStatus.OK, prometheus.getStatusCode());
     String body = prometheus.getBody();
     assertNotNull(body);
     assertTrue(body.contains("users_registered_total{application=\"realworld-conduit\",}"));
     assertTrue(body.contains("articles_created_total{application=\"realworld-conduit\",}"));
+    assertTrue(body.contains("users_login_attempts_total"));
   }
 }
