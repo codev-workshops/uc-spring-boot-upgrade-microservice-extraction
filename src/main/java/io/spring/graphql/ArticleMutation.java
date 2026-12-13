@@ -21,6 +21,7 @@ import io.spring.graphql.types.ArticlePayload;
 import io.spring.graphql.types.CreateArticleInput;
 import io.spring.graphql.types.DeletionStatus;
 import io.spring.graphql.types.UpdateArticleInput;
+import io.spring.infrastructure.observability.ArticleMetrics;
 import java.util.Collections;
 import lombok.AllArgsConstructor;
 
@@ -31,6 +32,7 @@ public class ArticleMutation {
   private ArticleCommandService articleCommandService;
   private ArticleFavoriteRepository articleFavoriteRepository;
   private ArticleRepository articleRepository;
+  private ArticleMetrics articleMetrics;
 
   @DgsMutation(field = MUTATION.CreateArticle)
   public DataFetcherResult<ArticlePayload> createArticle(
@@ -76,6 +78,7 @@ public class ArticleMutation {
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
     ArticleFavorite articleFavorite = new ArticleFavorite(article.getId(), user.getId());
     articleFavoriteRepository.save(articleFavorite);
+    articleMetrics.recordArticleFavorited();
     return DataFetcherResult.<ArticlePayload>newResult()
         .data(ArticlePayload.newBuilder().build())
         .localContext(article)
@@ -92,6 +95,7 @@ public class ArticleMutation {
         .ifPresent(
             favorite -> {
               articleFavoriteRepository.remove(favorite);
+              articleMetrics.recordArticleUnfavorited();
             });
     return DataFetcherResult.<ArticlePayload>newResult()
         .data(ArticlePayload.newBuilder().build())
@@ -109,7 +113,9 @@ public class ArticleMutation {
       throw new NoAuthorizationException();
     }
 
+    long startTime = System.nanoTime();
     articleRepository.remove(article);
+    articleMetrics.recordArticleDeleted(System.nanoTime() - startTime);
     return DeletionStatus.newBuilder().success(true).build();
   }
 }

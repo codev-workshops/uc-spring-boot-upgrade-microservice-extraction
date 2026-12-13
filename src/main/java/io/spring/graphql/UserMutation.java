@@ -17,6 +17,7 @@ import io.spring.graphql.types.CreateUserInput;
 import io.spring.graphql.types.UpdateUserInput;
 import io.spring.graphql.types.UserPayload;
 import io.spring.graphql.types.UserResult;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.util.Optional;
 import javax.validation.ConstraintViolationException;
 import lombok.AllArgsConstructor;
@@ -32,6 +33,7 @@ public class UserMutation {
   private UserRepository userRepository;
   private PasswordEncoder encryptService;
   private UserService userService;
+  private UserMetrics userMetrics;
 
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.CreateUser)
   public DataFetcherResult<UserResult> createUser(@InputArgument("input") CreateUserInput input) {
@@ -55,13 +57,16 @@ public class UserMutation {
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.Login)
   public DataFetcherResult<UserPayload> login(
       @InputArgument("password") String password, @InputArgument("email") String email) {
+    long startTime = System.nanoTime();
     Optional<User> optional = userRepository.findByEmail(email);
     if (optional.isPresent() && encryptService.matches(password, optional.get().getPassword())) {
+      userMetrics.recordLoginSuccess(System.nanoTime() - startTime);
       return DataFetcherResult.<UserPayload>newResult()
           .data(UserPayload.newBuilder().build())
           .localContext(optional.get())
           .build();
     } else {
+      userMetrics.recordLoginFailure(System.nanoTime() - startTime);
       throw new InvalidAuthenticationException();
     }
   }

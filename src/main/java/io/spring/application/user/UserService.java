@@ -2,12 +2,14 @@ package io.spring.application.user;
 
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import javax.validation.Constraint;
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import javax.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,22 +18,27 @@ import org.springframework.validation.annotation.Validated;
 
 @Service
 @Validated
+@Slf4j
 public class UserService {
   private UserRepository userRepository;
   private String defaultImage;
   private PasswordEncoder passwordEncoder;
+  private UserMetrics userMetrics;
 
   @Autowired
   public UserService(
       UserRepository userRepository,
       @Value("${image.default}") String defaultImage,
-      PasswordEncoder passwordEncoder) {
+      PasswordEncoder passwordEncoder,
+      UserMetrics userMetrics) {
     this.userRepository = userRepository;
     this.defaultImage = defaultImage;
     this.passwordEncoder = passwordEncoder;
+    this.userMetrics = userMetrics;
   }
 
   public User createUser(@Valid RegisterParam registerParam) {
+    long startTime = System.nanoTime();
     User user =
         new User(
             registerParam.getEmail(),
@@ -40,10 +47,13 @@ public class UserService {
             "",
             defaultImage);
     userRepository.save(user);
+    userMetrics.recordUserRegistered(System.nanoTime() - startTime);
+    log.info("User registered: userId={}, username={}", user.getId(), user.getUsername());
     return user;
   }
 
   public void updateUser(@Valid UpdateUserCommand command) {
+    long startTime = System.nanoTime();
     User user = command.getTargetUser();
     UpdateUserParam updateUserParam = command.getParam();
     user.update(
@@ -53,6 +63,8 @@ public class UserService {
         updateUserParam.getBio(),
         updateUserParam.getImage());
     userRepository.save(user);
+    userMetrics.recordUserUpdated(System.nanoTime() - startTime);
+    log.info("User updated: userId={}", user.getId());
   }
 }
 

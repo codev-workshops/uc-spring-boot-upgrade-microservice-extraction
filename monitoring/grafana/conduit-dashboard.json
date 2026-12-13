@@ -1,0 +1,169 @@
+{
+  "title": "RealWorld Conduit - Observability",
+  "uid": "realworld-conduit",
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "tags": ["conduit", "spring-boot"],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "label": "Data source"
+      },
+      {
+        "name": "application",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${datasource}" },
+        "query": "label_values(articles_created_total, application)",
+        "refresh": 1,
+        "current": { "text": "realworld-conduit", "value": "realworld-conduit" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Users registered (range)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(users_registered_total{application=\"$application\"}[$__range]))" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Articles created (range)",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(articles_created_total{application=\"$application\"}[$__range]))" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Login failure ratio (5m)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(users_login_attempts_total{application=\"$application\",outcome=\"failure\"}[5m])) / clamp_min(sum(rate(users_login_attempts_total{application=\"$application\"}[5m])), 1e-9)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "HTTP 5xx rate (5m)",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(http_server_requests_seconds_count{application=\"$application\",status=~\"5..\"}[5m]))" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Article activity (ops/s)",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "created", "expr": "sum(rate(articles_created_total{application=\"$application\"}[5m]))" },
+        { "refId": "B", "legendFormat": "updated", "expr": "sum(rate(articles_updated_total{application=\"$application\"}[5m]))" },
+        { "refId": "C", "legendFormat": "deleted", "expr": "sum(rate(articles_deleted_total{application=\"$application\"}[5m]))" },
+        { "refId": "D", "legendFormat": "viewed", "expr": "sum(rate(articles_viewed_total{application=\"$application\"}[5m]))" },
+        { "refId": "E", "legendFormat": "favorited", "expr": "sum(rate(articles_favorited_total{application=\"$application\"}[5m]))" },
+        { "refId": "F", "legendFormat": "unfavorited", "expr": "sum(rate(articles_unfavorited_total{application=\"$application\"}[5m]))" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "User activity (ops/s)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "registered", "expr": "sum(rate(users_registered_total{application=\"$application\"}[5m]))" },
+        { "refId": "B", "legendFormat": "updated", "expr": "sum(rate(users_updated_total{application=\"$application\"}[5m]))" },
+        { "refId": "C", "legendFormat": "login {{outcome}}", "expr": "sum by (outcome) (rate(users_login_attempts_total{application=\"$application\"}[5m]))" },
+        { "refId": "D", "legendFormat": "followed", "expr": "sum(rate(users_followed_total{application=\"$application\"}[5m]))" },
+        { "refId": "E", "legendFormat": "unfollowed", "expr": "sum(rate(users_unfollowed_total{application=\"$application\"}[5m]))" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Article operation avg duration",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{operation}}",
+          "expr": "sum by (operation) (rate(articles_operation_duration_seconds_sum{application=\"$application\"}[5m])) / sum by (operation) (rate(articles_operation_duration_seconds_count{application=\"$application\"}[5m]))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "{{operation}} max",
+          "expr": "max by (operation) (articles_operation_duration_seconds_max{application=\"$application\"})"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "User operation avg duration",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{operation}}",
+          "expr": "sum by (operation) (rate(users_operation_duration_seconds_sum{application=\"$application\"}[5m])) / sum by (operation) (rate(users_operation_duration_seconds_count{application=\"$application\"}[5m]))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "{{operation}} max",
+          "expr": "max by (operation) (users_operation_duration_seconds_max{application=\"$application\"})"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "HTTP request rate by status",
+      "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{status}}", "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"$application\"}[5m]))" }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "JVM heap used",
+      "gridPos": { "x": 12, "y": 20, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "used", "expr": "sum(jvm_memory_used_bytes{application=\"$application\",area=\"heap\"})" },
+        { "refId": "B", "legendFormat": "max", "expr": "sum(jvm_memory_max_bytes{application=\"$application\",area=\"heap\"})" }
+      ]
+    }
+  ]
+}

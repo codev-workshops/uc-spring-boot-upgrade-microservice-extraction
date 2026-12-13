@@ -12,6 +12,7 @@ import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.UserQueryService;
 import io.spring.application.user.UserService;
 import io.spring.core.user.User;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -38,6 +39,8 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
   @Autowired private MockMvc mvc;
 
   @MockBean private UserQueryService userQueryService;
+
+  @MockBean private UserMetrics userMetrics;
 
   @Override
   @BeforeEach

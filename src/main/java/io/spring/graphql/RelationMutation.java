@@ -13,6 +13,7 @@ import io.spring.graphql.DgsConstants.MUTATION;
 import io.spring.graphql.exception.AuthenticationException;
 import io.spring.graphql.types.Profile;
 import io.spring.graphql.types.ProfilePayload;
+import io.spring.infrastructure.observability.UserMetrics;
 import lombok.AllArgsConstructor;
 
 @DgsComponent
@@ -21,6 +22,7 @@ public class RelationMutation {
 
   private UserRepository userRepository;
   private ProfileQueryService profileQueryService;
+  private UserMetrics userMetrics;
 
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.FollowUser)
   public ProfilePayload follow(@InputArgument("username") String username) {
@@ -31,6 +33,7 @@ public class RelationMutation {
             target -> {
               FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
               userRepository.saveRelation(followRelation);
+              userMetrics.recordUserFollowed();
               Profile profile = buildProfile(username, user);
               return ProfilePayload.newBuilder().profile(profile).build();
             })
@@ -47,6 +50,7 @@ public class RelationMutation {
         .map(
             relation -> {
               userRepository.removeRelation(relation);
+              userMetrics.recordUserUnfollowed();
               Profile profile = buildProfile(username, user);
               return ProfilePayload.newBuilder().profile(profile).build();
             })

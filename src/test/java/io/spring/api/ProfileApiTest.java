@@ -13,6 +13,7 @@ import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,8 @@ public class ProfileApiTest extends TestWithCurrentUser {
   @Autowired private MockMvc mvc;
 
   @MockBean private ProfileQueryService profileQueryService;
+
+  @MockBean private UserMetrics userMetrics;
 
   private ProfileData profileData;
 

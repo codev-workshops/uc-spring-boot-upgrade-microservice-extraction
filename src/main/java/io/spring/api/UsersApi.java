@@ -12,6 +12,7 @@ import io.spring.application.user.UserService;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import io.spring.infrastructure.observability.UserMetrics;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +36,7 @@ public class UsersApi {
   private PasswordEncoder passwordEncoder;
   private JwtService jwtService;
   private UserService userService;
+  private UserMetrics userMetrics;
 
   @RequestMapping(path = "/users", method = POST)
   public ResponseEntity createUser(@Valid @RequestBody RegisterParam registerParam) {
@@ -46,13 +48,16 @@ public class UsersApi {
 
   @RequestMapping(path = "/users/login", method = POST)
   public ResponseEntity userLogin(@Valid @RequestBody LoginParam loginParam) {
+    long startTime = System.nanoTime();
     Optional<User> optional = userRepository.findByEmail(loginParam.getEmail());
     if (optional.isPresent()
         && passwordEncoder.matches(loginParam.getPassword(), optional.get().getPassword())) {
       UserData userData = userQueryService.findById(optional.get().getId()).get();
+      userMetrics.recordLoginSuccess(System.nanoTime() - startTime);
       return ResponseEntity.ok(
           userResponse(new UserWithToken(userData, jwtService.toToken(optional.get()))));
     } else {
+      userMetrics.recordLoginFailure(System.nanoTime() - startTime);
       throw new InvalidAuthenticationException();
     }
   }

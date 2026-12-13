@@ -19,6 +19,7 @@ import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.user.User;
+import io.spring.infrastructure.observability.ArticleMetrics;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +45,8 @@ public class ArticleApiTest extends TestWithCurrentUser {
   @MockBean private ArticleRepository articleRepository;
 
   @MockBean ArticleCommandService articleCommandService;
+
+  @MockBean private ArticleMetrics articleMetrics;
 
   @Override
   @BeforeEach
