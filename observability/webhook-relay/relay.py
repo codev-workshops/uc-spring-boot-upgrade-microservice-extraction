@@ -7,7 +7,7 @@ an in-memory ring buffer of recent deliveries at GET /events for inspection.
 
 from collections import deque
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import urllib.error
@@ -16,11 +16,13 @@ import urllib.request
 DEVIN_WEBHOOK_URL = os.environ.get("DEVIN_WEBHOOK_URL", "").strip()
 DEVIN_WEBHOOK_SECRET = os.environ.get("DEVIN_WEBHOOK_SECRET", "").strip()
 FORWARD_RESOLVED = os.environ.get("FORWARD_RESOLVED", "false").lower() == "true"
+MAX_BODY_BYTES = 1_048_576  # 1 MiB
 
 EVENTS = deque(maxlen=50)
 
 
 class RelayHandler(BaseHTTPRequestHandler):
+    timeout = 10
     def _send_json(self, status: int, body: dict) -> None:
         encoded = json.dumps(body).encode("utf-8")
         self.send_response(status)
@@ -49,7 +51,17 @@ class RelayHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "not found"})
             return
 
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_json(400, {"error": "invalid Content-Length"})
+            return
+        if length < 0:
+            self._send_json(400, {"error": "negative Content-Length"})
+            return
+        if length > MAX_BODY_BYTES:
+            self._send_json(413, {"error": f"payload exceeds {MAX_BODY_BYTES} bytes"})
+            return
         raw_body = self.rfile.read(length)
         try:
             payload = json.loads(raw_body.decode("utf-8"))
@@ -122,6 +134,6 @@ class RelayHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("0.0.0.0", 8088), RelayHandler)
+    server = ThreadingHTTPServer(("0.0.0.0", 8088), RelayHandler)
     print("[relay] listening on :8088", flush=True)
     server.serve_forever()

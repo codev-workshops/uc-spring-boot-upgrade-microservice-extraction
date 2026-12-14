@@ -37,4 +37,5 @@ frontend/.git/
 observability/.env
 observability/.backend.pid
 observability/.backend.log
+observability/prometheus/.secrets/
 observability/prometheus/.scrape_token

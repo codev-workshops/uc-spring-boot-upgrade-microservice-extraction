@@ -4,7 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yml"
-TOKEN_FILE="$SCRIPT_DIR/prometheus/.scrape_token"
+SECRETS_DIR="$SCRIPT_DIR/prometheus/.secrets"
+TOKEN_FILE="$SECRETS_DIR/scrape_token"
+PASS_FILE="$SECRETS_DIR/scrape_password"
 PID_FILE="$SCRIPT_DIR/.backend.pid"
 LOG_FILE="$SCRIPT_DIR/.backend.log"
 
@@ -63,8 +65,18 @@ for i in $(seq 1 45); do
 done
 
 echo "[4/5] Minting JWT for Prometheus /actuator/prometheus scrape..."
+mkdir -p "$SECRETS_DIR"
+chmod 700 "$SECRETS_DIR"
 SCRAPE_EMAIL="prometheus-scraper@local.test"
-SCRAPE_PASS="LocalScrapePass123!"
+if [[ -n "${SCRAPE_PASSWORD:-}" ]]; then
+  SCRAPE_PASS="$SCRAPE_PASSWORD"
+elif [[ -f "$PASS_FILE" ]]; then
+  SCRAPE_PASS="$(cat "$PASS_FILE")"
+else
+  SCRAPE_PASS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+  umask 077
+  printf '%s' "$SCRAPE_PASS" >"$PASS_FILE"
+fi
 curl -sf -X POST http://127.0.0.1:8080/users \
   -H "Content-Type: application/json" \
   -d "{\"user\":{\"username\":\"prometheus_scraper\",\"email\":\"$SCRAPE_EMAIL\",\"password\":\"$SCRAPE_PASS\"}}" >/dev/null 2>&1 || true
