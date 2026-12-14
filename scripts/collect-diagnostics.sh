@@ -164,7 +164,7 @@ fetch_endpoint() {
 
   if http_code="$(curl "${curl_args[@]}" "$url" 2>"$errfile")"; then
     rm -f "$errfile"
-    if [[ "$http_code" =~ ^2[0-9][0-9]$ ]] || [[ "$path" == /actuator/health* && "$http_code" == "503" ]]; then
+    if [[ "$http_code" =~ ^2[0-9][0-9]$ ]] || { [[ "$path" == /actuator/health* && "$http_code" == "503" ]] && grep -q '"status"' "$outfile"; }; then
       SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
       printf '[HTTP %s] %s -> %s\n' "${http_code:-000}" "$path" "$(basename "$outfile")" | tee -a "$SUMMARY_FILE"
     else
@@ -246,8 +246,12 @@ if [[ -n "$POD" ]]; then
     run_jcmd "Thread.print" "jcmd-thread-print.txt"
     run_jcmd "VM.flags"     "jcmd-vm-flags.txt"
   else
-    printf '[WARN] jcmd not found in %s (-c %s) (expected on JRE-only images such as eclipse-temurin:17-jre); falling back to /proc/1/cmdline. For thread dumps use: kubectl debug --target=%s --image=eclipse-temurin:17-jdk %s -- jcmd 1 Thread.print\n' \
-      "$POD" "$CONTAINER" "$CONTAINER" "$POD" | tee -a "$SUMMARY_FILE" >&2
+    ns_flag=""
+    if [[ -n "$NAMESPACE" ]]; then
+      ns_flag=" -n ${NAMESPACE}"
+    fi
+    printf '[WARN] jcmd not found in %s (-c %s) (expected on JRE-only images such as eclipse-temurin:17-jre); falling back to /proc/1/cmdline. For thread dumps use: kubectl%s debug -i --target=%s --image=eclipse-temurin:17-jdk %s -- jcmd 1 Thread.print\n' \
+      "$POD" "$CONTAINER" "$ns_flag" "$CONTAINER" "$POD" | tee -a "$SUMMARY_FILE" >&2
     cmdline_file="${OUT_DIR}/${TIMESTAMP}-proc-1-cmdline.txt"
     cmdline_err="${cmdline_file}.err"
     if kubectl "${KUBECTL_ARGS[@]}" exec "$POD" -c "$CONTAINER" -- sh -c "tr '\\0' ' ' < /proc/1/cmdline; echo" >"$cmdline_file" 2>"$cmdline_err"; then
