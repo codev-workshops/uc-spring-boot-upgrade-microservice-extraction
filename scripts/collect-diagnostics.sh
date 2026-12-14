@@ -137,6 +137,9 @@ if [[ -n "$JWT_TOKEN" ]]; then
   printf 'header = "Authorization: Token %s"\n' "$escaped_token" > "$AUTH_CONFIG"
 fi
 
+SUCCESS_COUNT=0
+FAILURE_COUNT=0
+
 fetch_endpoint() {
   local path="$1"
   local filename="$2"
@@ -161,9 +164,16 @@ fetch_endpoint() {
 
   if http_code="$(curl "${curl_args[@]}" "$url" 2>"$errfile")"; then
     rm -f "$errfile"
-    printf '[HTTP %s] %s -> %s\n' "${http_code:-000}" "$path" "$(basename "$outfile")" | tee -a "$SUMMARY_FILE"
+    if [[ "$http_code" =~ ^2[0-9][0-9]$ ]] || [[ "$path" == /actuator/health* && "$http_code" == "503" ]]; then
+      SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
+      printf '[HTTP %s] %s -> %s\n' "${http_code:-000}" "$path" "$(basename "$outfile")" | tee -a "$SUMMARY_FILE"
+    else
+      FAILURE_COUNT=$((FAILURE_COUNT + 1))
+      printf '[WARN HTTP %s] %s -> %s\n' "${http_code:-000}" "$path" "$(basename "$outfile")" | tee -a "$SUMMARY_FILE" >&2
+    fi
   else
     local curl_rc=$?
+    FAILURE_COUNT=$((FAILURE_COUNT + 1))
     printf '[ERROR curl=%s HTTP=%s] %s -> %s (see %s)\n' "$curl_rc" "${http_code:-000}" "$path" "$(basename "$outfile")" "$(basename "$errfile")" | tee -a "$SUMMARY_FILE" >&2
   fi
 }
@@ -224,8 +234,10 @@ if [[ -n "$POD" ]]; then
 
     if kubectl "${KUBECTL_ARGS[@]}" exec "$POD" -c "$CONTAINER" -- jcmd 1 "$subcmd" >"$outfile" 2>"$errfile"; then
       rm -f "$errfile"
+      SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
       printf '[OK] kubectl exec %s (-c %s) jcmd 1 %s -> %s\n' "$POD" "$CONTAINER" "$subcmd" "$(basename "$outfile")" | tee -a "$SUMMARY_FILE"
     else
+      FAILURE_COUNT=$((FAILURE_COUNT + 1))
       printf '[ERROR] kubectl exec %s (-c %s) jcmd 1 %s failed (see %s)\n' "$POD" "$CONTAINER" "$subcmd" "$(basename "$errfile")" | tee -a "$SUMMARY_FILE" >&2
     fi
   }
@@ -240,11 +252,18 @@ if [[ -n "$POD" ]]; then
     cmdline_err="${cmdline_file}.err"
     if kubectl "${KUBECTL_ARGS[@]}" exec "$POD" -c "$CONTAINER" -- sh -c "tr '\\0' ' ' < /proc/1/cmdline; echo" >"$cmdline_file" 2>"$cmdline_err"; then
       rm -f "$cmdline_err"
+      SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
       printf '[OK] kubectl exec %s (-c %s) /proc/1/cmdline -> %s\n' "$POD" "$CONTAINER" "$(basename "$cmdline_file")" | tee -a "$SUMMARY_FILE"
     else
+      FAILURE_COUNT=$((FAILURE_COUNT + 1))
       printf '[ERROR] kubectl exec %s (-c %s) /proc/1/cmdline failed (see %s)\n' "$POD" "$CONTAINER" "$(basename "$cmdline_err")" | tee -a "$SUMMARY_FILE" >&2
     fi
   fi
 fi
 
-echo "Diagnostics saved to: ${OUT_DIR}"
+if [[ "$SUCCESS_COUNT" -eq 0 ]]; then
+  echo "Error: All diagnostic collection commands failed (${FAILURE_COUNT} failures). See ${OUT_DIR}." | tee -a "$SUMMARY_FILE" >&2
+  exit 1
+fi
+
+echo "Diagnostics saved to: ${OUT_DIR} (${SUCCESS_COUNT} succeeded, ${FAILURE_COUNT} failed)"
