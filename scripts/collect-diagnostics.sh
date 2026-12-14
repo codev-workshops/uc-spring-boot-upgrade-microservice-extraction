@@ -122,6 +122,21 @@ SUMMARY_FILE="${OUT_DIR}/${TIMESTAMP}-summary.txt"
   echo "---"
 } > "$SUMMARY_FILE"
 
+AUTH_CONFIG=""
+cleanup() {
+  if [[ -n "$AUTH_CONFIG" && -f "$AUTH_CONFIG" ]]; then
+    rm -f "$AUTH_CONFIG"
+  fi
+}
+trap cleanup EXIT
+
+if [[ -n "$JWT_TOKEN" ]]; then
+  AUTH_CONFIG="$(umask 077 && mktemp)"
+  escaped_token="${JWT_TOKEN//\\/\\\\}"
+  escaped_token="${escaped_token//\"/\\\"}"
+  printf 'header = "Authorization: Token %s"\n' "$escaped_token" > "$AUTH_CONFIG"
+fi
+
 fetch_endpoint() {
   local path="$1"
   local filename="$2"
@@ -141,7 +156,7 @@ fetch_endpoint() {
   )
 
   if [[ "$use_auth" == "true" ]]; then
-    curl_args+=(--header "Authorization: Token ${JWT_TOKEN}")
+    curl_args+=(--config "$AUTH_CONFIG")
   fi
 
   if http_code="$(curl "${curl_args[@]}" "$url" 2>"$errfile")"; then
