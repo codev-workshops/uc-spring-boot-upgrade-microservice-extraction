@@ -70,6 +70,8 @@ chmod 700 "$SECRETS_DIR"
 SCRAPE_EMAIL="prometheus-scraper@local.test"
 if [[ -n "${SCRAPE_PASSWORD:-}" ]]; then
   SCRAPE_PASS="$SCRAPE_PASSWORD"
+  umask 077
+  printf '%s' "$SCRAPE_PASS" >"$PASS_FILE"
 elif [[ -f "$PASS_FILE" ]]; then
   SCRAPE_PASS="$(cat "$PASS_FILE")"
 else
@@ -77,14 +79,20 @@ else
   umask 077
   printf '%s' "$SCRAPE_PASS" >"$PASS_FILE"
 fi
-curl -sf -X POST http://127.0.0.1:8080/users \
-  -H "Content-Type: application/json" \
-  -d "{\"user\":{\"username\":\"prometheus_scraper\",\"email\":\"$SCRAPE_EMAIL\",\"password\":\"$SCRAPE_PASS\"}}" >/dev/null 2>&1 || true
+SCRAPE_EMAIL="$SCRAPE_EMAIL" SCRAPE_PASS="$SCRAPE_PASS" \
+  python3 -c 'import json,os; print(json.dumps({"user":{"username":"prometheus_scraper","email":os.environ["SCRAPE_EMAIL"],"password":os.environ["SCRAPE_PASS"]}}))' \
+  | curl -sf -X POST http://127.0.0.1:8080/users \
+      -H "Content-Type: application/json" \
+      --data-binary @- >/dev/null 2>&1 || true
 
-SCRAPE_TOKEN="$(curl -sf -X POST http://127.0.0.1:8080/users/login \
-  -H "Content-Type: application/json" \
-  -d "{\"user\":{\"email\":\"$SCRAPE_EMAIL\",\"password\":\"$SCRAPE_PASS\"}}" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["user"]["token"])')"
+SCRAPE_TOKEN="$(
+  SCRAPE_EMAIL="$SCRAPE_EMAIL" SCRAPE_PASS="$SCRAPE_PASS" \
+    python3 -c 'import json,os; print(json.dumps({"user":{"email":os.environ["SCRAPE_EMAIL"],"password":os.environ["SCRAPE_PASS"]}}))' \
+  | curl -sf -X POST http://127.0.0.1:8080/users/login \
+      -H "Content-Type: application/json" \
+      --data-binary @- \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["user"]["token"])'
+)"
 
 umask 077
 printf '%s' "$SCRAPE_TOKEN" >"$TOKEN_FILE"
