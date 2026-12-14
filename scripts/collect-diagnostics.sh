@@ -230,8 +230,21 @@ if [[ -n "$POD" ]]; then
     fi
   }
 
-  run_jcmd "Thread.print" "jcmd-thread-print.txt"
-  run_jcmd "VM.flags"     "jcmd-vm-flags.txt"
+  if kubectl "${KUBECTL_ARGS[@]}" exec "$POD" -c "$CONTAINER" -- sh -c 'command -v jcmd >/dev/null 2>&1' 2>/dev/null; then
+    run_jcmd "Thread.print" "jcmd-thread-print.txt"
+    run_jcmd "VM.flags"     "jcmd-vm-flags.txt"
+  else
+    printf '[WARN] jcmd not found in %s (-c %s) (expected on JRE-only images such as eclipse-temurin:17-jre); falling back to /proc/1/cmdline. For thread dumps use: kubectl debug --target=%s --image=eclipse-temurin:17-jdk %s -- jcmd 1 Thread.print\n' \
+      "$POD" "$CONTAINER" "$CONTAINER" "$POD" | tee -a "$SUMMARY_FILE" >&2
+    cmdline_file="${OUT_DIR}/${TIMESTAMP}-proc-1-cmdline.txt"
+    cmdline_err="${cmdline_file}.err"
+    if kubectl "${KUBECTL_ARGS[@]}" exec "$POD" -c "$CONTAINER" -- sh -c "tr '\\0' ' ' < /proc/1/cmdline; echo" >"$cmdline_file" 2>"$cmdline_err"; then
+      rm -f "$cmdline_err"
+      printf '[OK] kubectl exec %s (-c %s) /proc/1/cmdline -> %s\n' "$POD" "$CONTAINER" "$(basename "$cmdline_file")" | tee -a "$SUMMARY_FILE"
+    else
+      printf '[ERROR] kubectl exec %s (-c %s) /proc/1/cmdline failed (see %s)\n' "$POD" "$CONTAINER" "$(basename "$cmdline_err")" | tee -a "$SUMMARY_FILE" >&2
+    fi
+  fi
 fi
 
 echo "Diagnostics saved to: ${OUT_DIR}"

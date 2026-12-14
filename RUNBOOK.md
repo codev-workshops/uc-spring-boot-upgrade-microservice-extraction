@@ -353,7 +353,7 @@ kubectl -n <ns> get secret realworld-db-ca -o jsonpath='{.data}' | jq 'keys'
 
 Track and prioritize these gaps when hardening the production deployment:
 
-1. **Restricted Actuator endpoints**: `management.endpoints.web.exposure.include=health,info,metrics,prometheus` omits `threaddump`, `heapdump`, `env`, and `loggers`. Thread dumps require `kubectl exec` + `jcmd`, and log levels cannot be changed dynamically at runtime without a redeploy.
+1. **Restricted Actuator endpoints**: `management.endpoints.web.exposure.include=health,info,metrics,prometheus` omits `threaddump`, `heapdump`, `env`, and `loggers`. Thread dumps require `kubectl exec` + `jcmd` (or on JRE-only images such as `eclipse-temurin:17-jre` that lack `jcmd`, an ephemeral JDK container via `kubectl debug --target=backend --image=eclipse-temurin:17-jdk <pod> -- jcmd 1 Thread.print`), and log levels cannot be changed dynamically at runtime without a redeploy.
 2. **Hidden health component breakdown**: `management.endpoint.health.show-details=never` causes `/actuator/health` to return only `{"status":"UP"}` (or `DOWN`) without showing whether PostgreSQL, disk space, or another indicator failed.
 3. **No automatic heap dump capture**: `helm/realworld/templates/backend-deployment.yaml` does not set `-XX:+HeapDumpOnOutOfMemoryError` or `-XX:HeapDumpPath`, and no dedicated volume is mounted for heap dumps — post-mortem heap analysis after an OOM is not possible without manual capture beforehand.
 4. **No explicit JVM memory sizing**: no `JAVA_TOOL_OPTIONS` / `-XX:MaxRAMPercentage` is set, leaving the JVM heap at ~25% (~512 MiB) of the `2Gi` production container limit.
