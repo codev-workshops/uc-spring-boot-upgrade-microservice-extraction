@@ -51,7 +51,7 @@ You can also pass `REALWORLD_JWT_TOKEN` in the environment instead of `--token` 
 kubectl -n <ns> port-forward svc/realworld-backend 8080:8080
 ```
 
-Attach the collected output when filing an incident using [`.github/ISSUE_TEMPLATE/incident.yml`](.github/ISSUE_TEMPLATE/incident.yml).
+When filing an incident using [`.github/ISSUE_TEMPLATE/incident.yml`](.github/ISSUE_TEMPLATE/incident.yml), attach only the relevant redacted excerpts rather than raw authenticated `/actuator/metrics` or `/actuator/prometheus` bundles if the issue tracker is readable by users without Actuator access; store full diagnostic bundles in a restricted internal location.
 
 ---
 

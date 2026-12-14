@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form to record an incident. See [RUNBOOK.md](../../blob/main/RUNBOOK.md) for triage commands and run `./scripts/collect-diagnostics.sh` to gather Actuator and JVM snapshots before restarting pods.
+        Use this form to record an incident. See [RUNBOOK.md](../../blob/main/RUNBOOK.md) for triage commands and run `./scripts/collect-diagnostics.sh` to gather Actuator and JVM snapshots before restarting pods. Redact sensitive details and paste only relevant excerpts (store full authenticated metric/thread bundles in a restricted internal location if this issue tracker is broadly readable).
 
   - type: dropdown
     id: severity
