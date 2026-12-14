@@ -224,6 +224,12 @@ Use spotless for code format.
 
     ./gradlew spotlessJavaApply
 
+# Incident response
+
+- **Runbook:** [RUNBOOK.md](RUNBOOK.md) — triage, diagnostic commands (`kubectl`, Actuator, `jcmd`), recovery procedures, and known observability gaps for the Spring Boot backend.
+- **Diagnostics script:** [scripts/collect-diagnostics.sh](scripts/collect-diagnostics.sh) — collects timestamped Actuator health/info/metrics snapshots (and optional `kubectl exec` `jcmd` thread dump and VM flags with `--pod`).
+- **Incident template:** [.github/ISSUE_TEMPLATE/incident.yml](.github/ISSUE_TEMPLATE/incident.yml) — GitHub issue form for tracking incidents with Spring Boot diagnostic attachments.
+
 # Help
 
 Please fork and PR to improve the project.
