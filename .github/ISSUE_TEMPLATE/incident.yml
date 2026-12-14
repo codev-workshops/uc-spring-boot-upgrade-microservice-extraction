@@ -1,0 +1,110 @@
+name: Incident Report
+description: Report and track a production or staging incident for the RealWorld Spring Boot service
+title: "[Incident] "
+labels: ["incident"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to record an incident. See [RUNBOOK.md](../../blob/main/RUNBOOK.md) for triage commands and run `./scripts/collect-diagnostics.sh` to gather Actuator and JVM snapshots before restarting pods.
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Impact level of the incident
+      options:
+        - P1 - Critical (full outage or data loss)
+        - P2 - High (major feature broken or SLO breach > 2s p95 / 5s p99)
+        - P3 - Medium (degraded performance or partial impact)
+        - P4 - Low (minor issue or non-urgent anomaly)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where the incident is occurring
+      options:
+        - production
+        - staging
+        - dev / local
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: affected-service
+    attributes:
+      label: Affected Service / Component
+      description: Select all affected components in the Helm release (`helm/realworld`)
+      options:
+        - label: backend (Spring Boot 3.2.12 / Java 17)
+        - label: frontend (Next.js)
+        - label: postgres (PostgreSQL / Flyway)
+        - label: ingress (ingress-nginx / TLS)
+
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: Symptoms & User Impact
+      description: What is failing? Include error rates, HTTP status codes (401/500/504), affected REST/GraphQL endpoints, and any `X-Correlation-Id` values.
+      placeholder: |
+        - Elevated 500s on GET /articles/feed since 14:20 UTC
+        - p95 latency at 4.8s (SLO: <= 2s global, <= 3s feed)
+    validations:
+      required: true
+
+  - type: textarea
+    id: timeline
+    attributes:
+      label: Timeline (UTC)
+      description: Key timestamps for detection, escalation, mitigation, and recovery
+      placeholder: |
+        - 14:20 UTC — Alert fired on p95 latency
+        - 14:25 UTC — Collected diagnostics via scripts/collect-diagnostics.sh
+        - 14:32 UTC — Rolling restart of realworld-backend
+    validations:
+      required: true
+
+  - type: input
+    id: recent-deploy
+    attributes:
+      label: Recent Deploy / Commit
+      description: Commit SHA, container image tag, or Helm release revision (`helm history realworld`)
+      placeholder: "e.g. ghcr.io/raditha-codev/spring-boot-realworld-example-app:1.0.0 / revision 14"
+
+  - type: textarea
+    id: pod-status
+    attributes:
+      label: Pod Restart Count & OOMKilled Status
+      description: "Output of `kubectl get pods -l app.kubernetes.io/component=backend` and `kubectl describe pod <pod>` (`Last State`, `Reason: OOMKilled`, `Exit Code: 137`, or `CrashLoopBackOff`)"
+      render: text
+
+  - type: textarea
+    id: actuator-health
+    attributes:
+      label: /actuator/health Output
+      description: Responses from `/actuator/health`, `/actuator/health/liveness`, and `/actuator/health/readiness` (note `show-details=never` returns status only)
+      render: json
+
+  - type: textarea
+    id: prometheus-metrics
+    attributes:
+      label: /actuator/prometheus Metric Excerpts
+      description: Relevant lines from `/actuator/prometheus` (requires JWT) — include `hikaricp_*`, `jvm_gc_*`, `http_server_requests`, and `mybatis_statement_*`
+      render: text
+
+  - type: textarea
+    id: heap-and-memory
+    attributes:
+      label: Heap Dump / jvm_memory_* Metrics Snapshot
+      description: Paste `jvm_memory_used_bytes` / `jvm.memory.used` snapshot, `jcmd 1 GC.heap_info`, `jcmd 1 VM.flags`, or a link to an archived heap dump (do not paste sensitive data)
+      render: text
+
+  - type: textarea
+    id: thread-dump
+    attributes:
+      label: Thread Dump (jcmd Thread.print)
+      description: Paste relevant excerpt from `kubectl exec <pod> -c backend -- jcmd 1 Thread.print` (deadlocks, blocked Tomcat workers, HikariCP waits) or link to full dump artifact
+      render: text

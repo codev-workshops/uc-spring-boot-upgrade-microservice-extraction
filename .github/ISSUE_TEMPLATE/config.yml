@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Incident Response Runbook
+    url: https://github.com/raditha-codev/uc-spring-boot-upgrade-microservice-extraction/blob/main/RUNBOOK.md
+    about: Triage procedures, diagnostic commands, and recovery steps for the Spring Boot backend
