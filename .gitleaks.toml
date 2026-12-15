@@ -1,0 +1,19 @@
+title = "uc-spring-boot-upgrade-microservice-extraction gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "bcrypt-password-hash"
+description = "BCrypt password hash"
+regex = '''\$2[abxy]\$\d{2}\$[./A-Za-z0-9]{53}'''
+keywords = ["$2a$", "$2b$", "$2x$", "$2y$"]
+
+[allowlist]
+description = "Build output and dependencies (copies of tracked files, not sources)"
+paths = [
+  '''(^|/)build/''',
+  '''(^|/)\.gradle/''',
+  '''frontend/node_modules/''',
+  '''frontend/\.next/''',
+]

@@ -36,15 +36,42 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The secret key is stored in `application.properties`.
+The JWT signing key is read from the `JWT_SECRET` environment variable; it is never stored in the repository. See [Configuration](#configuration).
+
+## Configuration
+
+Sensitive settings in `src/main/resources/application.properties` come from environment variables:
+
+| Variable | Required | Default | Purpose |
+|----------|----------|---------|---------|
+| `JWT_SECRET` | yes | none (startup fails without it) | HS512 signing key for JWTs; must be at least 64 bytes |
+| `JWT_SESSION_TIME` | no | `86400` | Token lifetime in seconds |
+| `DB_URL` | no | `jdbc:sqlite:dev.db` | JDBC URL |
+| `DB_USERNAME` | no | empty | Database user |
+| `DB_PASSWORD` | no | empty | Database password |
+
+Generate a local signing key with:
+
+    export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
+
+Tests use the `test` profile (`application-test.properties`), which sets a fake test-only `jwt.secret`, so `./gradlew test` needs no environment variables.
+
+## Secret scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks) scans for hardcoded secrets using `.gitleaks.toml` (the default rules plus a BCrypt hash rule). `.gitleaksignore` lists reviewed false positives only.
+
+- Scan locally: `gitleaks detect --source . -v`
+- Pre-commit hook with the [pre-commit](https://pre-commit.com) framework: `pip install pre-commit && pre-commit install`
+- Without the framework (needs `gitleaks` on your `PATH`): `git config core.hooksPath scripts/git-hooks`
+- Pull requests: `.github/workflows/gitleaks.yml` runs `gitleaks/gitleaks-action`. Because this repository belongs to an organization, the action needs a `GITLEAKS_LICENSE` repository or organization secret (free key from [gitleaks.io](https://gitleaks.io)). Repository admins should make the `gitleaks` check required in branch protection so pull requests with findings cannot merge.
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed with the `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` environment variables.
 
 ## Sample Data & Login Credentials
 
-The application includes seed data with sample users, articles, tags, comments, and social interactions. You can log in with any of these accounts:
+The Flyway migration `V2__seed_data.sql` loads sample users, articles, tags, comments, and social interactions. **The seed users are for local development only:** their shared password is public, so never apply `V2` to a shared or production database (set `SPRING_FLYWAY_TARGET=1` to stop after the schema migration), and change the password of any seeded account that already exists outside local development. You can log in locally with any of these accounts:
 
 | Username | Email | Password |
 |----------|-------|----------|
@@ -64,8 +91,9 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 ## Backend (Spring Boot)
 
-You'll need Java 11 installed.
+You'll need Java 11 installed and `JWT_SECRET` set (see [Configuration](#configuration)).
 
+    export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
     ./gradlew bootRun
 
 **Note**: `bootRun` automatically cleans and recreates the database with seed data on each run to avoid Flyway migration conflicts during development.
@@ -100,7 +128,7 @@ The frontend will run on http://localhost:3000 and connect to the backend on por
 You'll need Docker installed.
 	
     ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
-    docker run -p 8081:8080 spring-boot-realworld-example-app
+    docker run -p 8081:8080 -e JWT_SECRET spring-boot-realworld-example-app
 
 # Try it out with a RealWorld frontend
 
