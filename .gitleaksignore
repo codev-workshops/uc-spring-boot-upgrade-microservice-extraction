@@ -1,0 +1,3 @@
+# Expired (2017) JWT used as a fixture in DefaultJwtServiceTest#should_get_null_with_expired_jwt.
+7acb734f7e71e80318d7c9f2fe755f637a61ee79:src/test/java/io/spring/infrastructure/service/DefaultJwtServiceTest.java:jwt:39
+src/test/java/io/spring/infrastructure/service/DefaultJwtServiceTest.java:jwt:39
