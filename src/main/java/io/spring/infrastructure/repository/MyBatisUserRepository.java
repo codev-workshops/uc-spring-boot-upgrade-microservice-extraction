@@ -8,6 +8,7 @@ import io.spring.infrastructure.mybatis.mapper.UserMapper;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -20,6 +21,11 @@ public class MyBatisUserRepository implements UserRepository {
   }
 
   @Override
+  @Caching(
+      evict = {
+        @CacheEvict(cacheNames = CacheConfig.ARTICLE_BY_ID, allEntries = true),
+        @CacheEvict(cacheNames = CacheConfig.ARTICLE_BY_SLUG, allEntries = true)
+      })
   public void save(User user) {
     if (userMapper.findById(user.getId()) == null) {
       userMapper.insert(user);

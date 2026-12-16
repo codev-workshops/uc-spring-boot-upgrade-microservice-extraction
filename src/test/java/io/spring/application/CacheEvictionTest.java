@@ -159,4 +159,16 @@ public class CacheEvictionTest extends DbTestBase {
     assertFalse(forAuthor.isFavorited());
     assertFalse(forAuthor.getProfileData().isFollowing());
   }
+
+  @Test
+  public void should_evict_cached_articles_when_author_updates_profile() {
+    ArticleData beforeRename = articleReadService.findBySlug(article.getSlug());
+    assertEquals("cacheauthor", beforeRename.getProfileData().getUsername());
+
+    author.update(author.getEmail(), "renamedauthor", author.getPassword(), "new bio", "");
+    userRepository.save(author);
+
+    ArticleData afterRename = articleReadService.findBySlug(article.getSlug());
+    assertEquals("renamedauthor", afterRename.getProfileData().getUsername());
+  }
 }
