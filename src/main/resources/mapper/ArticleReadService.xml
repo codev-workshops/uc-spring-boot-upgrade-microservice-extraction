@@ -144,26 +144,48 @@
         limit #{page.queryLimit}
     </select>
     <select id="findArticlesOfAuthorsWithCursor" resultMap="transfer.data.articleData">
-        <include refid="selectArticleData"/>
-        <where>
-        A.user_id in
-        <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-        <if test='page.cursor != null and page.direction.name() == "NEXT"'>
-            AND A.created_at &lt; #{page.cursor}
-        </if>
-        <if test='page.cursor != null and page.direction.name() == "PREV"'>
-            AND A.created_at > #{page.cursor}
-        </if>
-        </where>
+        select
+        A.id articleId,
+        A.slug articleSlug,
+        A.title articleTitle,
+        A.description articleDescription,
+        A.body articleBody,
+        A.created_at articleCreatedAt,
+        A.updated_at articleUpdatedAt,
+        T.name tagName,
+        <include refid="profileColumns"/>
+        from (
+            select *
+            from articles
+            <where>
+                user_id in
+                <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+                <if test='page.cursor != null and page.direction.name() == "NEXT"'>
+                    AND created_at &lt; #{page.cursor}
+                </if>
+                <if test='page.cursor != null and page.direction.name() == "PREV"'>
+                    AND created_at > #{page.cursor}
+                </if>
+            </where>
+            <if test='page.direction.name() == "NEXT"'>
+                order by created_at desc
+            </if>
+            <if test='page.direction.name() == "PREV"'>
+                order by created_at asc
+            </if>
+            limit #{page.queryLimit}
+        ) A
+        left join article_tags AT on A.id = AT.article_id
+        left join tags T on T.id = AT.tag_id
+        left join users U on U.id = A.user_id
         <if test='page.direction.name() == "NEXT"'>
             order by A.created_at desc
         </if>
         <if test='page.direction.name() == "PREV"'>
             order by A.created_at asc
         </if>
-        limit #{page.queryLimit}
     </select>
 
     <resultMap id="articleId" type="string">

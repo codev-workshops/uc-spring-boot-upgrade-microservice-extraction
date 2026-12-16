@@ -240,4 +240,35 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertTrue(feed.getData().isEmpty());
     Assertions.assertFalse(feed.hasNext());
   }
+
+  @Test
+  public void should_paginate_cursor_feed_by_article_count_not_tag_rows() {
+    User follower = new User("follower@email.com", "follower", "123", "", "");
+    userRepository.save(follower);
+    userRepository.saveRelation(new FollowRelation(follower.getId(), user.getId()));
+
+    articleRepository.save(
+        new Article(
+            "tagged-2",
+            "desc",
+            "body",
+            Arrays.asList("t1", "t2", "t3"),
+            user.getId(),
+            new DateTime().minusMinutes(1)));
+    articleRepository.save(
+        new Article(
+            "tagged-3",
+            "desc",
+            "body",
+            Arrays.asList("t1", "t2", "t3"),
+            user.getId(),
+            new DateTime().minusMinutes(2)));
+
+    CursorPager<ArticleData> feed =
+        queryService.findUserFeedWithCursor(
+            follower, new CursorPageParameter<>(null, 2, Direction.NEXT));
+    Assertions.assertEquals(2, feed.getData().size());
+    Assertions.assertTrue(feed.hasNext());
+    Assertions.assertEquals(3, feed.getData().get(1).getTagList().size());
+  }
 }
