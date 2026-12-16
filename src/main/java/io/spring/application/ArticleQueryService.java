@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toList;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
 import io.spring.application.data.ArticleFavoriteCount;
+import io.spring.application.data.ProfileData;
 import io.spring.core.user.User;
 import io.spring.infrastructure.mybatis.readservice.ArticleFavoritesReadService;
 import io.spring.infrastructure.mybatis.readservice.ArticleReadService;
@@ -28,10 +29,11 @@ public class ArticleQueryService {
   private ArticleFavoritesReadService articleFavoritesReadService;
 
   public Optional<ArticleData> findById(String id, User user) {
-    ArticleData articleData = articleReadService.findById(id);
-    if (articleData == null) {
+    ArticleData cached = articleReadService.findById(id);
+    if (cached == null) {
       return Optional.empty();
     } else {
+      ArticleData articleData = copyArticleData(cached);
       if (user != null) {
         fillExtraInfo(id, user, articleData);
       }
@@ -40,15 +42,41 @@ public class ArticleQueryService {
   }
 
   public Optional<ArticleData> findBySlug(String slug, User user) {
-    ArticleData articleData = articleReadService.findBySlug(slug);
-    if (articleData == null) {
+    ArticleData cached = articleReadService.findBySlug(slug);
+    if (cached == null) {
       return Optional.empty();
     } else {
+      ArticleData articleData = copyArticleData(cached);
       if (user != null) {
         fillExtraInfo(articleData.getId(), user, articleData);
       }
       return Optional.of(articleData);
     }
+  }
+
+  private ArticleData copyArticleData(ArticleData source) {
+    ProfileData sourceProfile = source.getProfileData();
+    ProfileData copiedProfile =
+        sourceProfile == null
+            ? null
+            : new ProfileData(
+                sourceProfile.getId(),
+                sourceProfile.getUsername(),
+                sourceProfile.getBio(),
+                sourceProfile.getImage(),
+                sourceProfile.isFollowing());
+    return new ArticleData(
+        source.getId(),
+        source.getSlug(),
+        source.getTitle(),
+        source.getDescription(),
+        source.getBody(),
+        source.isFavorited(),
+        source.getFavoritesCount(),
+        source.getCreatedAt(),
+        source.getUpdatedAt(),
+        source.getTagList() == null ? null : new ArrayList<>(source.getTagList()),
+        copiedProfile);
   }
 
   public CursorPager<ArticleData> findRecentArticlesWithCursor(

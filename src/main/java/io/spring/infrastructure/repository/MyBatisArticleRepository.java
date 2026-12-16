@@ -1,10 +1,13 @@
 package io.spring.infrastructure.repository;
 
+import io.spring.CacheConfig;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.article.Tag;
 import io.spring.infrastructure.mybatis.mapper.ArticleMapper;
 import java.util.Optional;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +21,11 @@ public class MyBatisArticleRepository implements ArticleRepository {
 
   @Override
   @Transactional
+  @Caching(
+      evict = {
+        @CacheEvict(cacheNames = CacheConfig.ARTICLE_BY_ID, key = "#article.id"),
+        @CacheEvict(cacheNames = CacheConfig.ARTICLE_BY_SLUG, allEntries = true)
+      })
   public void save(Article article) {
     if (articleMapper.findById(article.getId()) == null) {
       createNew(article);
@@ -51,6 +59,11 @@ public class MyBatisArticleRepository implements ArticleRepository {
   }
 
   @Override
+  @Caching(
+      evict = {
+        @CacheEvict(cacheNames = CacheConfig.ARTICLE_BY_ID, key = "#article.id"),
+        @CacheEvict(cacheNames = CacheConfig.ARTICLE_BY_SLUG, key = "#article.slug")
+      })
   public void remove(Article article) {
     articleMapper.delete(article.getId());
   }

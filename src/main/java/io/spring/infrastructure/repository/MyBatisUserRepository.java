@@ -1,11 +1,13 @@
 package io.spring.infrastructure.repository;
 
+import io.spring.CacheConfig;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.mybatis.mapper.UserMapper;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -42,6 +44,7 @@ public class MyBatisUserRepository implements UserRepository {
   }
 
   @Override
+  @CacheEvict(cacheNames = CacheConfig.FOLLOWED_USERS, key = "#followRelation.userId")
   public void saveRelation(FollowRelation followRelation) {
     if (!findRelation(followRelation.getUserId(), followRelation.getTargetId()).isPresent()) {
       userMapper.saveRelation(followRelation);
@@ -54,6 +57,7 @@ public class MyBatisUserRepository implements UserRepository {
   }
 
   @Override
+  @CacheEvict(cacheNames = CacheConfig.FOLLOWED_USERS, key = "#followRelation.userId")
   public void removeRelation(FollowRelation followRelation) {
     userMapper.deleteRelation(followRelation);
   }

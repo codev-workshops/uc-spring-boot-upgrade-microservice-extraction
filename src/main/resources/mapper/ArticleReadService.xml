@@ -29,11 +29,17 @@
         DISTINCT(A.id) articleId, A.created_at
         from
         articles A
-        left join article_tags AT on A.id = AT.article_id
-        left join tags T on T.id = AT.tag_id
-        left join article_favorites AF on AF.article_id = A.id
-        left join users AU on AU.id = A.user_id
-        left join users AFU on AFU.id = AF.user_id
+        <if test="tag != null">
+            inner join article_tags AT on A.id = AT.article_id
+            inner join tags T on T.id = AT.tag_id
+        </if>
+        <if test="author != null">
+            inner join users AU on AU.id = A.user_id
+        </if>
+        <if test="favoritedBy != null">
+            inner join article_favorites AF on AF.article_id = A.id
+            inner join users AFU on AFU.id = AF.user_id
+        </if>
     </sql>
 
     <select id="findById" resultMap="transfer.data.articleData">
@@ -65,11 +71,17 @@
         count(DISTINCT A.id)
         from
         articles A
-        left join article_tags AT on A.id = AT.article_id
-        left join tags T on T.id = AT.tag_id
-        left join article_favorites AF on AF.article_id = A.id
-        left join users AU on AU.id = A.user_id
-        left join users AFU on AFU.id = AF.user_id
+        <if test="tag != null">
+            inner join article_tags AT on A.id = AT.article_id
+            inner join tags T on T.id = AT.tag_id
+        </if>
+        <if test="author != null">
+            inner join users AU on AU.id = A.user_id
+        </if>
+        <if test="favoritedBy != null">
+            inner join article_favorites AF on AF.article_id = A.id
+            inner join users AFU on AFU.id = AF.user_id
+        </if>
         <where>
             <if test="tag != null">
                 T.name = #{tag}
@@ -144,13 +156,13 @@
         <if test='page.cursor != null and page.direction.name() == "PREV"'>
             AND A.created_at > #{page.cursor}
         </if>
+        </where>
         <if test='page.direction.name() == "NEXT"'>
             order by A.created_at desc
         </if>
         <if test='page.direction.name() == "PREV"'>
             order by A.created_at asc
         </if>
-        </where>
         limit #{page.queryLimit}
     </select>
 

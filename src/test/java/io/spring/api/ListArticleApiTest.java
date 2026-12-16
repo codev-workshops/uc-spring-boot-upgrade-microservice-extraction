@@ -10,8 +10,12 @@ import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.ArticleQueryService;
+import io.spring.application.CursorPageParameter;
+import io.spring.application.CursorPager;
+import io.spring.application.CursorPager.Direction;
 import io.spring.application.Page;
 import io.spring.application.article.ArticleCommandService;
+import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
 import io.spring.core.article.ArticleRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,13 +46,34 @@ public class ListArticleApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_get_default_article_list() throws Exception {
+    CursorPager<ArticleData> pager =
+        new CursorPager<>(
+            asList(articleDataFixture("1", user), articleDataFixture("2", user)),
+            Direction.NEXT,
+            false);
+    when(articleQueryService.findRecentArticlesWithCursor(
+            eq(null),
+            eq(null),
+            eq(null),
+            eq(new CursorPageParameter<>(null, 20, Direction.NEXT)),
+            eq(null)))
+        .thenReturn(pager);
+    RestAssuredMockMvc.when().get("/articles").prettyPeek().then().statusCode(200);
+  }
+
+  @Test
+  public void should_get_article_list_with_offset() throws Exception {
     ArticleDataList articleDataList =
         new ArticleDataList(
             asList(articleDataFixture("1", user), articleDataFixture("2", user)), 2);
     when(articleQueryService.findRecentArticles(
             eq(null), eq(null), eq(null), eq(new Page(0, 20)), eq(null)))
         .thenReturn(articleDataList);
-    RestAssuredMockMvc.when().get("/articles").prettyPeek().then().statusCode(200);
+    RestAssuredMockMvc.when()
+        .get("/articles?offset=0&limit=20")
+        .prettyPeek()
+        .then()
+        .statusCode(200);
   }
 
   @Test
@@ -58,6 +83,26 @@ public class ListArticleApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_get_feeds_success() throws Exception {
+    CursorPager<ArticleData> pager =
+        new CursorPager<>(
+            asList(articleDataFixture("1", user), articleDataFixture("2", user)),
+            Direction.NEXT,
+            false);
+    when(articleQueryService.findUserFeedWithCursor(
+            eq(user), eq(new CursorPageParameter<>(null, 20, Direction.NEXT))))
+        .thenReturn(pager);
+
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .get("/articles/feed")
+        .prettyPeek()
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  public void should_get_feeds_with_offset_success() throws Exception {
     ArticleDataList articleDataList =
         new ArticleDataList(
             asList(articleDataFixture("1", user), articleDataFixture("2", user)), 2);
@@ -67,7 +112,7 @@ public class ListArticleApiTest extends TestWithCurrentUser {
     given()
         .header("Authorization", "Token " + token)
         .when()
-        .get("/articles/feed")
+        .get("/articles/feed?offset=0&limit=20")
         .prettyPeek()
         .then()
         .statusCode(200);
