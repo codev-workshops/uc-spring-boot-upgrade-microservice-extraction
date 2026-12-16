@@ -227,4 +227,17 @@ public class ArticleQueryServiceTest extends DbTestBase {
     ArticleData articleData = anotherUserFeed.getArticleDatas().get(0);
     Assertions.assertTrue(articleData.getProfileData().isFollowing());
   }
+
+  @Test
+  public void should_return_empty_cursor_feed_when_followed_author_has_no_articles() {
+    User authorWithoutArticles = new User("noart@email.com", "noart", "123", "", "");
+    userRepository.save(authorWithoutArticles);
+    userRepository.saveRelation(new FollowRelation(user.getId(), authorWithoutArticles.getId()));
+
+    CursorPager<ArticleData> feed =
+        queryService.findUserFeedWithCursor(
+            user, new CursorPageParameter<>(null, 20, Direction.NEXT));
+    Assertions.assertTrue(feed.getData().isEmpty());
+    Assertions.assertFalse(feed.hasNext());
+  }
 }

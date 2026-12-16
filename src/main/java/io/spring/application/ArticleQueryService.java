@@ -113,6 +113,9 @@ public class ArticleQueryService {
     } else {
       List<ArticleData> articles =
           articleReadService.findArticlesOfAuthorsWithCursor(followdUsers, page);
+      if (articles.isEmpty()) {
+        return new CursorPager<>(new ArrayList<>(), page.getDirection(), false);
+      }
       boolean hasExtra = articles.size() > page.getLimit();
       if (hasExtra) {
         articles.remove(page.getLimit());
@@ -151,6 +154,9 @@ public class ArticleQueryService {
   }
 
   private void fillExtraInfo(List<ArticleData> articles, User currentUser) {
+    if (articles.isEmpty()) {
+      return;
+    }
     setFavoriteCount(articles);
     if (currentUser != null) {
       setIsFavorite(articles, currentUser);
