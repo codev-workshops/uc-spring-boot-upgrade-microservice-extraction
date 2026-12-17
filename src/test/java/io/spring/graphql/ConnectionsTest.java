@@ -19,13 +19,14 @@ public class ConnectionsTest {
   public void should_require_first_or_last() {
     IllegalArgumentException e =
         Assertions.assertThrows(
-            IllegalArgumentException.class, () -> Connections.toPage(null, null, null, null));
+            IllegalArgumentException.class,
+            () -> Connections.toPage(null, null, null, null, 20, 1000));
     Assertions.assertEquals("first 和 last 必须只存在一个", e.getMessage());
   }
 
   @Test
   public void should_page_forward_with_first_and_after() {
-    CursorPageParameter<DateTime> page = Connections.toPage(5, "1000", 7, "2000");
+    CursorPageParameter<DateTime> page = Connections.toPage(5, "1000", 7, "2000", 20, 1000);
 
     Assertions.assertEquals(Direction.NEXT, page.getDirection());
     Assertions.assertEquals(5, page.getLimit());
@@ -34,11 +35,24 @@ public class ConnectionsTest {
 
   @Test
   public void should_page_backward_with_last_and_before() {
-    CursorPageParameter<DateTime> page = Connections.toPage(null, "1000", 7, "2000");
+    CursorPageParameter<DateTime> page = Connections.toPage(null, "1000", 7, "2000", 20, 1000);
 
     Assertions.assertEquals(Direction.PREV, page.getDirection());
     Assertions.assertEquals(7, page.getLimit());
     Assertions.assertEquals(2000L, page.getCursor().getMillis());
+  }
+
+  @Test
+  public void should_apply_configured_default_and_max_limits() {
+    CursorPageParameter<DateTime> capped = Connections.toPage(500, null, null, null, 15, 50);
+    Assertions.assertEquals(50, capped.getLimit());
+
+    CursorPageParameter<DateTime> defaulted = Connections.toPage(0, null, null, null, 15, 50);
+    Assertions.assertEquals(15, defaulted.getLimit());
+
+    CursorPageParameter<DateTime> defaultCappedByMax =
+        Connections.toPage(0, null, null, null, 80, 50);
+    Assertions.assertEquals(50, defaultCappedByMax.getLimit());
   }
 
   @Test

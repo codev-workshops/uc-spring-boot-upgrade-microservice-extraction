@@ -1,11 +1,14 @@
 package io.spring.api.security;
 
-import static java.util.Arrays.asList;
 import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
 import io.spring.core.service.JwtService;
 import io.spring.core.user.UserRepository;
+import io.spring.infrastructure.AppProperties;
 import jakarta.servlet.DispatcherType;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,12 +29,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
+@EnableConfigurationProperties(AppProperties.class)
 public class WebSecurityConfig {
 
   private final CorrelationIdFilter correlationIdFilter;
+  private final AppProperties appProperties;
 
-  public WebSecurityConfig(CorrelationIdFilter correlationIdFilter) {
+  public WebSecurityConfig(CorrelationIdFilter correlationIdFilter, AppProperties appProperties) {
     this.correlationIdFilter = correlationIdFilter;
+    this.appProperties = appProperties;
   }
 
   @Bean
@@ -41,7 +47,7 @@ public class WebSecurityConfig {
 
   @Bean
   public PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder();
+    return new BCryptPasswordEncoder(appProperties.getSecurity().getBcryptStrength());
   }
 
   @Bean
@@ -100,24 +106,38 @@ public class WebSecurityConfig {
 
   @Bean
   public CorsConfigurationSource corsConfigurationSource() {
+    final AppProperties.Cors cors = appProperties.getCors();
     final CorsConfiguration configuration = new CorsConfiguration();
-    configuration.setAllowedOrigins(asList("*"));
-    configuration.setAllowedMethods(asList("HEAD", "GET", "POST", "PUT", "DELETE", "PATCH"));
+    configuration.setAllowedOrigins(normalize(cors.getAllowedOrigins()));
+    configuration.setAllowedMethods(normalize(cors.getAllowedMethods()));
     // setAllowCredentials(true) is important, otherwise:
     // The value of the 'Access-Control-Allow-Origin' header in the response must not be the
     // wildcard '*' when the request's credentials mode is 'include'.
     configuration.setAllowCredentials(false);
     // setAllowedHeaders is important! Without it, OPTIONS preflight request
     // will fail with 403 Invalid CORS request
-    configuration.setAllowedHeaders(
-        asList(
-            "Authorization",
-            "Cache-Control",
-            "Content-Type",
-            CorrelationIdFilter.CORRELATION_ID_HEADER));
-    configuration.setExposedHeaders(asList(CorrelationIdFilter.CORRELATION_ID_HEADER));
+    configuration.setAllowedHeaders(withCorrelationIdHeader(cors.getAllowedHeaders()));
+    configuration.setExposedHeaders(withCorrelationIdHeader(cors.getExposedHeaders()));
     final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);
     return source;
+  }
+
+  private static List<String> normalize(List<String> values) {
+    if (values == null) {
+      return List.of();
+    }
+    return values.stream().map(String::trim).filter(s -> !s.isEmpty()).toList();
+  }
+
+  private static List<String> withCorrelationIdHeader(List<String> headers) {
+    List<String> result = new ArrayList<>(normalize(headers));
+    boolean present =
+        result.stream()
+            .anyMatch(h -> CorrelationIdFilter.CORRELATION_ID_HEADER.equalsIgnoreCase(h));
+    if (!present) {
+      result.add(CorrelationIdFilter.CORRELATION_ID_HEADER);
+    }
+    return result;
   }
 }

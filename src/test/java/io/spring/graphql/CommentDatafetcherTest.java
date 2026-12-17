@@ -21,6 +21,7 @@ import io.spring.core.user.User;
 import io.spring.graphql.types.Article;
 import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.CommentsConnection;
+import io.spring.infrastructure.AppProperties;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -42,7 +43,7 @@ public class CommentDatafetcherTest extends GraphQLTestBase {
   @BeforeEach
   public void setUp() {
     commentQueryService = mock(CommentQueryService.class);
-    commentDatafetcher = new CommentDatafetcher(commentQueryService);
+    commentDatafetcher = new CommentDatafetcher(commentQueryService, new AppProperties());
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     articleData = TestHelper.articleDataFixture("1", user);
     Map<String, ArticleData> map = new HashMap<>();

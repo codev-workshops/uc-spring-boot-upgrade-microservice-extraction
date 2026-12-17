@@ -24,3 +24,42 @@ data:
   {{- if .Values.config.flywayLocations }}
   SPRING_FLYWAY_LOCATIONS: {{ .Values.config.flywayLocations | quote }}
   {{- end }}
+  {{- if .Values.config.jwtSessionTime }}
+  JWT_SESSION_TIME: {{ .Values.config.jwtSessionTime | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.defaultImage }}
+  DEFAULT_IMAGE: {{ .Values.config.defaultImage | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.sqlSlowQueryThreshold }}
+  SQL_SLOW_QUERY_THRESHOLD: {{ .Values.config.sqlSlowQueryThreshold | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.cacheSpec }}
+  CACHE_SPEC: {{ .Values.config.cacheSpec | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.mybatisStatementTimeout }}
+  MYBATIS_STATEMENT_TIMEOUT: {{ .Values.config.mybatisStatementTimeout | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.paginationDefaultLimit }}
+  PAGINATION_DEFAULT_LIMIT: {{ .Values.config.paginationDefaultLimit | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.paginationMaxLimit }}
+  PAGINATION_MAX_LIMIT: {{ .Values.config.paginationMaxLimit | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.paginationCursorMaxLimit }}
+  PAGINATION_CURSOR_MAX_LIMIT: {{ .Values.config.paginationCursorMaxLimit | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.bcryptStrength }}
+  BCRYPT_STRENGTH: {{ .Values.config.bcryptStrength | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.corsAllowedOrigins }}
+  CORS_ALLOWED_ORIGINS: {{ .Values.config.corsAllowedOrigins | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.corsAllowedMethods }}
+  CORS_ALLOWED_METHODS: {{ .Values.config.corsAllowedMethods | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.corsAllowedHeaders }}
+  CORS_ALLOWED_HEADERS: {{ .Values.config.corsAllowedHeaders | toString | quote }}
+  {{- end }}
+  {{- if .Values.config.corsExposedHeaders }}
+  CORS_EXPOSED_HEADERS: {{ .Values.config.corsExposedHeaders | toString | quote }}
+  {{- end }}

@@ -28,12 +28,14 @@ final class Connections {
 
   /** {@code first}/{@code after} pages forward; otherwise {@code last}/{@code before} backward. */
   static CursorPageParameter<DateTime> toPage(
-      Integer first, String after, Integer last, String before) {
+      Integer first, String after, Integer last, String before, int defaultLimit, int maxLimit) {
     requireFirstOrLast(first, last);
     if (first != null) {
-      return new CursorPageParameter<>(DateTimeCursor.parse(after), first, Direction.NEXT);
+      return new CursorPageParameter<>(
+          DateTimeCursor.parse(after), first, Direction.NEXT, defaultLimit, maxLimit);
     }
-    return new CursorPageParameter<>(DateTimeCursor.parse(before), last, Direction.PREV);
+    return new CursorPageParameter<>(
+        DateTimeCursor.parse(before), last, Direction.PREV, defaultLimit, maxLimit);
   }
 
   static PageInfo pageInfo(CursorPager<?> pager) {

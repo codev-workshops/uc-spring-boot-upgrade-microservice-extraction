@@ -25,6 +25,7 @@ import io.spring.graphql.types.Article;
 import io.spring.graphql.types.ArticlesConnection;
 import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.Profile;
+import io.spring.infrastructure.AppProperties;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -48,7 +49,8 @@ public class ArticleDatafetcherTest extends GraphQLTestBase {
   public void setUp() {
     articleQueryService = mock(ArticleQueryService.class);
     userRepository = mock(UserRepository.class);
-    articleDatafetcher = new ArticleDatafetcher(articleQueryService, userRepository);
+    articleDatafetcher =
+        new ArticleDatafetcher(articleQueryService, userRepository, new AppProperties());
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     articleData = TestHelper.articleDataFixture("1", user);
     dfe = mock(DgsDataFetchingEnvironment.class);

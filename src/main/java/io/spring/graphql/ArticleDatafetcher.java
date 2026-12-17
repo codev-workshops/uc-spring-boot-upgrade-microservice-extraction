@@ -1,7 +1,6 @@
 package io.spring.graphql;
 
 import static io.spring.graphql.Connections.requireFirstOrLast;
-import static io.spring.graphql.Connections.toPage;
 import static io.spring.graphql.GraphQLMappers.toArticle;
 
 import com.netflix.graphql.dgs.DgsComponent;
@@ -29,6 +28,7 @@ import io.spring.graphql.types.ArticleEdge;
 import io.spring.graphql.types.ArticlesConnection;
 import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.Profile;
+import io.spring.infrastructure.AppProperties;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.joda.time.DateTime;
@@ -39,6 +39,7 @@ public class ArticleDatafetcher {
 
   private final ArticleQueryService articleQueryService;
   private final UserRepository userRepository;
+  private final AppProperties appProperties;
 
   @DgsQuery(field = QUERY.Feed)
   public DataFetcherResult<ArticlesConnection> getFeed(
@@ -108,6 +109,13 @@ public class ArticleDatafetcher {
       DgsDataFetchingEnvironment dfe) {
     requireFirstOrLast(first, last);
     return findRecentArticles(withTag, authoredBy, favoritedBy, toPage(first, after, last, before));
+  }
+
+  private CursorPageParameter<DateTime> toPage(
+      Integer first, String after, Integer last, String before) {
+    AppProperties.Pagination pagination = appProperties.getPagination();
+    return Connections.toPage(
+        first, after, last, before, pagination.getDefaultLimit(), pagination.getCursorMaxLimit());
   }
 
   @DgsQuery(field = QUERY.Article)

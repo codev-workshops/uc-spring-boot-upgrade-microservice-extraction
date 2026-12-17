@@ -21,6 +21,27 @@ config:
   springProfilesActive: ""
   # Optional Flyway locations override (e.g. omit db/seed/{vendor} in production).
   flywayLocations: ""
+  # JWT token lifetime in seconds.
+  jwtSessionTime: "86400"
+  # Default avatar URL for newly registered users.
+  defaultImage: "https://static.productionready.io/images/smiley-cyrus.jpg"
+  # MyBatis slow-query WARN threshold (Spring Boot Duration, e.g. "200ms").
+  sqlSlowQueryThreshold: "200ms"
+  # Caffeine cache spec for tags and articleCounts caches.
+  cacheSpec: "maximumSize=1000,expireAfterWrite=60s,recordStats"
+  # MyBatis default statement timeout in seconds.
+  mybatisStatementTimeout: "3000"
+  # Pagination limits (REST offset/limit and GraphQL cursor connections).
+  paginationDefaultLimit: "20"
+  paginationMaxLimit: "100"
+  paginationCursorMaxLimit: "1000"
+  # BCrypt password hashing cost factor (4-31).
+  bcryptStrength: "10"
+  # Comma-separated CORS settings (in production, restrict corsAllowedOrigins to your frontend origin).
+  corsAllowedOrigins: "*"
+  corsAllowedMethods: "HEAD,GET,POST,PUT,DELETE,PATCH"
+  corsAllowedHeaders: "Authorization,Cache-Control,Content-Type,X-Correlation-Id"
+  corsExposedHeaders: "X-Correlation-Id"
 
 # Secret values for database credentials and JWT signing.
 # PRODUCTION NOTE: Do not commit real credentials in values files. Either reference a

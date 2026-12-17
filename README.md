@@ -40,13 +40,36 @@ The signing key is read from the `JWT_SECRET` environment variable. There is no 
 
 ## Configuration
 
-Secrets have no defaults in `application.properties` and must come from the environment (Kubernetes `Secret`, CI secret store, or your shell for local runs):
+Secrets have no defaults in `application.properties` and must come from the environment (Kubernetes `Secret`, CI secret store, or your shell for local runs). All other backend tunables have defaults matching the previous hardcoded values and can be overridden via environment variables or `helm/realworld/values.yaml` (`config.*`):
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `JWT_SECRET` | yes | HMAC key for signing JWTs; at least 64 bytes (HS512). Generate with `openssl rand -base64 64 \| tr -d '\n'` |
-| `DB_PASSWORD` | yes | PostgreSQL password |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | no | Connection settings (defaults below) |
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `JWT_SECRET` | yes | — | HMAC key for signing JWTs; at least 64 bytes (HS512). Generate with `openssl rand -base64 64 \| tr -d '\n'` |
+| `DB_PASSWORD` | yes | — | PostgreSQL password |
+| `DB_HOST` | no | `localhost` | PostgreSQL hostname |
+| `DB_PORT` | no | `5432` | PostgreSQL port |
+| `DB_NAME` | no | `realworld` | PostgreSQL database name |
+| `DB_USER` | no | `realworld` | PostgreSQL username |
+| `JWT_SESSION_TIME` | no | `86400` | JWT token lifetime in seconds |
+| `DEFAULT_IMAGE` | no | `https://static.productionready.io/images/smiley-cyrus.jpg` | Default avatar URL assigned to new users |
+| `SQL_SLOW_QUERY_THRESHOLD` | no | `200ms` | Slow SQL `WARN` logging threshold (Spring Boot `Duration`) |
+| `CACHE_SPEC` | no | `maximumSize=1000,expireAfterWrite=60s,recordStats` | Caffeine cache specification for `tags` and `articleCounts` |
+| `MYBATIS_STATEMENT_TIMEOUT` | no | `3000` | MyBatis default statement timeout in seconds |
+| `PAGINATION_DEFAULT_LIMIT` | no | `20` | Default page size for REST and GraphQL queries |
+| `PAGINATION_MAX_LIMIT` | no | `100` | Maximum page size for REST offset/limit queries |
+| `PAGINATION_CURSOR_MAX_LIMIT` | no | `1000` | Maximum page size for GraphQL cursor connections |
+| `BCRYPT_STRENGTH` | no | `10` | BCrypt password hashing cost factor (`4`–`31`) |
+| `CORS_ALLOWED_ORIGINS` | no | `*` | Comma-separated allowed CORS origins (set to your frontend origin in production; `values-prod.yaml` uses `https://realworld.example.com`) |
+| `CORS_ALLOWED_METHODS` | no | `HEAD,GET,POST,PUT,DELETE,PATCH` | Comma-separated allowed CORS HTTP methods |
+| `CORS_ALLOWED_HEADERS` | no | `Authorization,Cache-Control,Content-Type,X-Correlation-Id` | Comma-separated allowed CORS request headers (`X-Correlation-Id` is always included) |
+| `CORS_EXPOSED_HEADERS` | no | `X-Correlation-Id` | Comma-separated exposed CORS response headers (`X-Correlation-Id` is always included) |
+
+Frontend build-time overrides (`frontend/lib/utils/constant.ts`):
+
+| Variable | When read | Default | Purpose |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_DEFAULT_PROFILE_IMAGE` | build time | `https://static.productionready.io/images/smiley-cyrus.jpg` | Fallback profile avatar URL in the UI |
+| `NEXT_PUBLIC_DEFAULT_LIMIT` | build time | `20` | Default article page size in the UI |
 
 Tests use the `test` profile (`src/test/resources/application-test.properties`), which sets an obviously fake `jwt.secret` (`test-secret-do-not-use-...`) and needs no environment variables.
 
