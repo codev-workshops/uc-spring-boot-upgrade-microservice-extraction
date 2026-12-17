@@ -1,7 +1,6 @@
 package io.spring.graphql;
 
 import static io.spring.graphql.Connections.requireFirstOrLast;
-import static io.spring.graphql.Connections.toPage;
 import static io.spring.graphql.GraphQLMappers.toComment;
 
 import com.netflix.graphql.dgs.DgsComponent;
@@ -20,6 +19,7 @@ import io.spring.graphql.types.Article;
 import io.spring.graphql.types.Comment;
 import io.spring.graphql.types.CommentEdge;
 import io.spring.graphql.types.CommentsConnection;
+import io.spring.infrastructure.AppProperties;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 
@@ -27,6 +27,7 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class CommentDatafetcher {
   private final CommentQueryService commentQueryService;
+  private final AppProperties appProperties;
 
   @DgsData(parentType = COMMENTPAYLOAD.TYPE_NAME, field = COMMENTPAYLOAD.Comment)
   public DataFetcherResult<Comment> getComment(DgsDataFetchingEnvironment dfe) {
@@ -49,9 +50,18 @@ public class CommentDatafetcher {
     Article article = dfe.getSource();
     Map<String, ArticleData> articlesBySlug = dfe.getLocalContext();
     ArticleData articleData = articlesBySlug.get(article.getSlug());
+    AppProperties.Pagination pagination = appProperties.getPagination();
     return toConnection(
         commentQueryService.findByArticleIdWithCursor(
-            articleData.getId(), current, toPage(first, after, last, before)));
+            articleData.getId(),
+            current,
+            Connections.toPage(
+                first,
+                after,
+                last,
+                before,
+                pagination.getDefaultLimit(),
+                pagination.getCursorMaxLimit())));
   }
 
   private static DataFetcherResult<CommentsConnection> toConnection(

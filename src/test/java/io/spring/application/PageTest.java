@@ -49,4 +49,13 @@ public class PageTest {
     Assertions.assertNotEquals(page, "page");
     Assertions.assertTrue(page.toString().contains("limit=10"));
   }
+
+  @Test
+  public void should_respect_custom_default_and_max_limits() {
+    Assertions.assertEquals(50, new Page(0, 200, 15, 50).getLimit());
+    Assertions.assertEquals(15, new Page(0, 0, 15, 50).getLimit());
+    Assertions.assertEquals(15, new Page(0, -5, 15, 50).getLimit());
+    Assertions.assertEquals(30, new Page(0, 30, 15, 50).getLimit());
+    Assertions.assertEquals(25, new Page(0, 0, 50, 25).getLimit());
+  }
 }

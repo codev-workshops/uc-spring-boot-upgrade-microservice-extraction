@@ -9,7 +9,11 @@ WORKDIR /app
 # Optional: inlined into the browser bundle at build time. Leave unset to use the
 # same-origin `/api` prefix, which lets one image run in every environment.
 ARG NEXT_PUBLIC_API_URL=
+ARG NEXT_PUBLIC_DEFAULT_PROFILE_IMAGE=
+ARG NEXT_PUBLIC_DEFAULT_LIMIT=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_DEFAULT_PROFILE_IMAGE=$NEXT_PUBLIC_DEFAULT_PROFILE_IMAGE \
+    NEXT_PUBLIC_DEFAULT_LIMIT=$NEXT_PUBLIC_DEFAULT_LIMIT \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

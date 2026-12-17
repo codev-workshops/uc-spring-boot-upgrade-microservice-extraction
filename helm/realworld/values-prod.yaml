@@ -24,6 +24,8 @@ config:
   springProfilesActive: "prod"
   # Exclude seed data (sample users with documented passwords) in production.
   flywayLocations: "classpath:db/migration/common,classpath:db/migration/{vendor}"
+  # Restrict CORS to the production frontend origin (never "*").
+  corsAllowedOrigins: "https://realworld.example.com"
 
 secret:
   # Point to an externally managed Kubernetes Secret in production.

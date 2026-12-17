@@ -16,6 +16,7 @@ import io.spring.application.data.ArticleData;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.graphql.exception.AuthenticationException;
+import io.spring.infrastructure.AppProperties;
 import java.util.ArrayList;
 import java.util.Collections;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +35,9 @@ public class ArticleDatafetcherFeedAuthTest {
   @BeforeEach
   public void setUp() {
     articleQueryService = mock(ArticleQueryService.class);
-    articleDatafetcher = new ArticleDatafetcher(articleQueryService, mock(UserRepository.class));
+    articleDatafetcher =
+        new ArticleDatafetcher(
+            articleQueryService, mock(UserRepository.class), new AppProperties());
   }
 
   @AfterEach

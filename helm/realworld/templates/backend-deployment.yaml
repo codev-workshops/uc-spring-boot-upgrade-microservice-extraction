@@ -109,6 +109,97 @@ spec:
                   name: {{ include "realworld.configMapName" . }}
                   key: SPRING_FLYWAY_LOCATIONS
             {{- end }}
+            {{- if .Values.config.jwtSessionTime }}
+            - name: JWT_SESSION_TIME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: JWT_SESSION_TIME
+            {{- end }}
+            {{- if .Values.config.defaultImage }}
+            - name: DEFAULT_IMAGE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DEFAULT_IMAGE
+            {{- end }}
+            {{- if .Values.config.sqlSlowQueryThreshold }}
+            - name: SQL_SLOW_QUERY_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SQL_SLOW_QUERY_THRESHOLD
+            {{- end }}
+            {{- if .Values.config.cacheSpec }}
+            - name: CACHE_SPEC
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CACHE_SPEC
+            {{- end }}
+            {{- if and (not (kindIs "invalid" .Values.config.mybatisStatementTimeout)) (ne (toString .Values.config.mybatisStatementTimeout) "") }}
+            - name: MYBATIS_STATEMENT_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: MYBATIS_STATEMENT_TIMEOUT
+            {{- end }}
+            {{- if .Values.config.paginationDefaultLimit }}
+            - name: PAGINATION_DEFAULT_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: PAGINATION_DEFAULT_LIMIT
+            {{- end }}
+            {{- if .Values.config.paginationMaxLimit }}
+            - name: PAGINATION_MAX_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: PAGINATION_MAX_LIMIT
+            {{- end }}
+            {{- if .Values.config.paginationCursorMaxLimit }}
+            - name: PAGINATION_CURSOR_MAX_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: PAGINATION_CURSOR_MAX_LIMIT
+            {{- end }}
+            {{- if .Values.config.bcryptStrength }}
+            - name: BCRYPT_STRENGTH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: BCRYPT_STRENGTH
+            {{- end }}
+            {{- if .Values.config.corsAllowedOrigins }}
+            - name: CORS_ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_ALLOWED_ORIGINS
+            {{- end }}
+            {{- if .Values.config.corsAllowedMethods }}
+            - name: CORS_ALLOWED_METHODS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_ALLOWED_METHODS
+            {{- end }}
+            {{- if .Values.config.corsAllowedHeaders }}
+            - name: CORS_ALLOWED_HEADERS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_ALLOWED_HEADERS
+            {{- end }}
+            {{- if .Values.config.corsExposedHeaders }}
+            - name: CORS_EXPOSED_HEADERS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_EXPOSED_HEADERS
+            {{- end }}
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
