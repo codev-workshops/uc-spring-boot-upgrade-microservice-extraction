@@ -137,7 +137,7 @@ spec:
                   name: {{ include "realworld.configMapName" . }}
                   key: CACHE_SPEC
             {{- end }}
-            {{- if .Values.config.mybatisStatementTimeout }}
+            {{- if and (not (kindIs "invalid" .Values.config.mybatisStatementTimeout)) (ne (toString .Values.config.mybatisStatementTimeout) "") }}
             - name: MYBATIS_STATEMENT_TIMEOUT
               valueFrom:
                 configMapKeyRef:
