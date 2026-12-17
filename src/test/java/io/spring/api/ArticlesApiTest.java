@@ -12,8 +12,10 @@ import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.ArticleQueryService;
+import io.spring.application.Page;
 import io.spring.application.article.ArticleCommandService;
 import io.spring.application.data.ArticleData;
+import io.spring.application.data.ArticleDataList;
 import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
 import java.util.HashMap;
@@ -169,5 +171,34 @@ public class ArticlesApiTest extends TestWithCurrentUser {
             });
       }
     };
+  }
+
+  @Test
+  public void should_get_feed_of_current_user() throws Exception {
+    ArticleData articleData =
+        new ArticleData(
+            "123",
+            "slug",
+            "title",
+            "desc",
+            "body",
+            false,
+            0,
+            new DateTime(),
+            new DateTime(),
+            asList("java"),
+            new ProfileData("author", "author", "", "", true));
+    when(articleQueryService.findUserFeed(eq(user), eq(new Page(5, 10))))
+        .thenReturn(new ArticleDataList(asList(articleData), 7));
+
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .get("/articles/feed?offset=5&limit=10")
+        .then()
+        .statusCode(200)
+        .body("articlesCount", equalTo(7))
+        .body("articles[0].slug", equalTo("slug"))
+        .body("articles[0].author.following", equalTo(true));
   }
 }

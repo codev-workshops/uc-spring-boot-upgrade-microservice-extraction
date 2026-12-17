@@ -21,7 +21,9 @@ const ArticleList = () => {
   const pageCount = usePageCountState();
   const setPageCount = usePageCountDispatch();
   const lastIndex =
-    pageCount > 480 ? Math.ceil(pageCount / 20) : Math.ceil(pageCount / 20) - 1;
+    pageCount > 480
+      ? Math.ceil(pageCount / DEFAULT_LIMIT)
+      : Math.ceil(pageCount / DEFAULT_LIMIT) - 1;
 
   const { vw } = useViewport();
   const router = useRouter();
@@ -30,26 +32,28 @@ const ArticleList = () => {
 
   const isProfilePage = pathname.startsWith(`/profile`);
 
-  let fetchURL = `${SERVER_BASE_URL}/articles?offset=${page * DEFAULT_LIMIT}`;
+  let fetchURL = `${SERVER_BASE_URL}/articles?limit=${DEFAULT_LIMIT}&offset=${
+    page * DEFAULT_LIMIT
+  }`;
 
   switch (true) {
     case !!tag:
-      fetchURL = `${SERVER_BASE_URL}/articles${asPath}&offset=${
+      fetchURL = `${SERVER_BASE_URL}/articles${asPath}&limit=${DEFAULT_LIMIT}&offset=${
         page * DEFAULT_LIMIT
       }`;
       break;
     case isProfilePage && !!favorite:
       fetchURL = `${SERVER_BASE_URL}/articles?favorited=${encodeURIComponent(
         String(pid)
-      )}&offset=${page * DEFAULT_LIMIT}`;
+      )}&limit=${DEFAULT_LIMIT}&offset=${page * DEFAULT_LIMIT}`;
       break;
     case isProfilePage && !favorite:
       fetchURL = `${SERVER_BASE_URL}/articles?author=${encodeURIComponent(
         String(pid)
-      )}&offset=${page * DEFAULT_LIMIT}`;
+      )}&limit=${DEFAULT_LIMIT}&offset=${page * DEFAULT_LIMIT}`;
       break;
     case !isProfilePage && !!follow:
-      fetchURL = `${SERVER_BASE_URL}/articles/feed?offset=${
+      fetchURL = `${SERVER_BASE_URL}/articles/feed?limit=${DEFAULT_LIMIT}&offset=${
         page * DEFAULT_LIMIT
       }`;
       break;
@@ -85,10 +89,10 @@ const ArticleList = () => {
         <ArticlePreview key={article.slug} article={article} />
       ))}
 
-      <Maybe test={articlesCount && articlesCount > 20}>
+      <Maybe test={articlesCount && articlesCount > DEFAULT_LIMIT}>
         <Pagination
           total={pageCount}
-          limit={20}
+          limit={DEFAULT_LIMIT}
           pageCount={vw >= 768 ? 10 : 5}
           currentPage={page}
           lastIndex={lastIndex}

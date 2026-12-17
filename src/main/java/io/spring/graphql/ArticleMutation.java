@@ -4,16 +4,11 @@ import com.netflix.graphql.dgs.DgsComponent;
 import com.netflix.graphql.dgs.DgsMutation;
 import com.netflix.graphql.dgs.InputArgument;
 import graphql.execution.DataFetcherResult;
-import io.spring.api.exception.NoAuthorizationException;
-import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.article.ArticleCommandService;
 import io.spring.application.article.NewArticleParam;
 import io.spring.application.article.UpdateArticleParam;
+import io.spring.application.favorite.FavoriteService;
 import io.spring.core.article.Article;
-import io.spring.core.article.ArticleRepository;
-import io.spring.core.favorite.ArticleFavorite;
-import io.spring.core.favorite.ArticleFavoriteRepository;
-import io.spring.core.service.AuthorizationService;
 import io.spring.core.user.User;
 import io.spring.graphql.DgsConstants.MUTATION;
 import io.spring.graphql.exception.AuthenticationException;
@@ -28,14 +23,13 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class ArticleMutation {
 
-  private ArticleCommandService articleCommandService;
-  private ArticleFavoriteRepository articleFavoriteRepository;
-  private ArticleRepository articleRepository;
+  private final ArticleCommandService articleCommandService;
+  private final FavoriteService favoriteService;
 
   @DgsMutation(field = MUTATION.CreateArticle)
   public DataFetcherResult<ArticlePayload> createArticle(
       @InputArgument("input") CreateArticleInput input) {
-    User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
+    User user = currentUser();
     NewArticleParam newArticleParam =
         NewArticleParam.builder()
             .title(input.getTitle())
@@ -43,73 +37,44 @@ public class ArticleMutation {
             .body(input.getBody())
             .tagList(input.getTagList() == null ? Collections.emptyList() : input.getTagList())
             .build();
-    Article article = articleCommandService.createArticle(newArticleParam, user);
-    return DataFetcherResult.<ArticlePayload>newResult()
-        .data(ArticlePayload.newBuilder().build())
-        .localContext(article)
-        .build();
+    return articlePayload(articleCommandService.createArticle(newArticleParam, user));
   }
 
   @DgsMutation(field = MUTATION.UpdateArticle)
   public DataFetcherResult<ArticlePayload> updateArticle(
       @InputArgument("slug") String slug, @InputArgument("changes") UpdateArticleInput params) {
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-    User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
-    if (!AuthorizationService.canWriteArticle(user, article)) {
-      throw new NoAuthorizationException();
-    }
-    article =
-        articleCommandService.updateArticle(
-            article,
-            new UpdateArticleParam(params.getTitle(), params.getBody(), params.getDescription()));
-    return DataFetcherResult.<ArticlePayload>newResult()
-        .data(ArticlePayload.newBuilder().build())
-        .localContext(article)
-        .build();
+    // An unknown slug is NOT_FOUND even for anonymous callers.
+    Article article = articleCommandService.findBySlug(slug);
+    User user = currentUser();
+    UpdateArticleParam updateArticleParam =
+        new UpdateArticleParam(params.getTitle(), params.getBody(), params.getDescription());
+    return articlePayload(articleCommandService.updateArticle(article, updateArticleParam, user));
   }
 
   @DgsMutation(field = MUTATION.FavoriteArticle)
   public DataFetcherResult<ArticlePayload> favoriteArticle(@InputArgument("slug") String slug) {
-    User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-    ArticleFavorite articleFavorite = new ArticleFavorite(article.getId(), user.getId());
-    articleFavoriteRepository.save(articleFavorite);
-    return DataFetcherResult.<ArticlePayload>newResult()
-        .data(ArticlePayload.newBuilder().build())
-        .localContext(article)
-        .build();
+    return articlePayload(favoriteService.favorite(slug, currentUser()));
   }
 
   @DgsMutation(field = MUTATION.UnfavoriteArticle)
   public DataFetcherResult<ArticlePayload> unfavoriteArticle(@InputArgument("slug") String slug) {
-    User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-    articleFavoriteRepository
-        .find(article.getId(), user.getId())
-        .ifPresent(
-            favorite -> {
-              articleFavoriteRepository.remove(favorite);
-            });
-    return DataFetcherResult.<ArticlePayload>newResult()
-        .data(ArticlePayload.newBuilder().build())
-        .localContext(article)
-        .build();
+    return articlePayload(favoriteService.unfavorite(slug, currentUser()));
   }
 
   @DgsMutation(field = MUTATION.DeleteArticle)
   public DeletionStatus deleteArticle(@InputArgument("slug") String slug) {
-    User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
-    Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
-
-    if (!AuthorizationService.canWriteArticle(user, article)) {
-      throw new NoAuthorizationException();
-    }
-
-    articleRepository.remove(article);
+    articleCommandService.deleteArticle(slug, currentUser());
     return DeletionStatus.newBuilder().success(true).build();
+  }
+
+  private static User currentUser() {
+    return SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
+  }
+
+  private static DataFetcherResult<ArticlePayload> articlePayload(Article article) {
+    return DataFetcherResult.<ArticlePayload>newResult()
+        .data(ArticlePayload.newBuilder().build())
+        .localContext(article)
+        .build();
   }
 }

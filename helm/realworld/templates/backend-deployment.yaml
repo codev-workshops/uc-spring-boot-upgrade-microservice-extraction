@@ -1,0 +1,245 @@
+{{- $dbCaSecret := dig "dbCaCert" "existingSecret" "" .Values.config }}
+{{- $dbCaKey := dig "dbCaCert" "key" "ca.crt" .Values.config }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "realworld.backendServiceName" . }}
+  labels:
+    {{- include "realworld.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  {{- if not .Values.backend.hpa.enabled }}
+  replicas: {{ .Values.backend.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "realworld.selectorLabels" (dict "root" . "component" "backend") | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if not .Values.secret.existingSecret }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+      labels:
+        {{- include "realworld.selectorLabels" (dict "root" . "component" "backend") | nindent 8 }}
+    spec:
+      {{- if .Values.backend.waitForDb.enabled }}
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ .Values.backend.waitForDb.image }}
+          imagePullPolicy: {{ .Values.backend.waitForDb.imagePullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME"; do
+                echo "Waiting for PostgreSQL at ${DB_HOST}:${DB_PORT}..."
+                sleep 2
+              done
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_USER
+      {{- end }}
+      containers:
+        - name: backend
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DB_USER
+            {{- if .Values.config.dbSslMode }}
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SPRING_DATASOURCE_URL
+            {{- end }}
+            {{- if .Values.config.springProfilesActive }}
+            - name: SPRING_PROFILES_ACTIVE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SPRING_PROFILES_ACTIVE
+            {{- end }}
+            {{- if .Values.config.flywayLocations }}
+            - name: SPRING_FLYWAY_LOCATIONS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SPRING_FLYWAY_LOCATIONS
+            {{- end }}
+            {{- if .Values.config.jwtSessionTime }}
+            - name: JWT_SESSION_TIME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: JWT_SESSION_TIME
+            {{- end }}
+            {{- if .Values.config.defaultImage }}
+            - name: DEFAULT_IMAGE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: DEFAULT_IMAGE
+            {{- end }}
+            {{- if .Values.config.sqlSlowQueryThreshold }}
+            - name: SQL_SLOW_QUERY_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: SQL_SLOW_QUERY_THRESHOLD
+            {{- end }}
+            {{- if .Values.config.cacheSpec }}
+            - name: CACHE_SPEC
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CACHE_SPEC
+            {{- end }}
+            {{- if and (not (kindIs "invalid" .Values.config.mybatisStatementTimeout)) (ne (toString .Values.config.mybatisStatementTimeout) "") }}
+            - name: MYBATIS_STATEMENT_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: MYBATIS_STATEMENT_TIMEOUT
+            {{- end }}
+            {{- if .Values.config.paginationDefaultLimit }}
+            - name: PAGINATION_DEFAULT_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: PAGINATION_DEFAULT_LIMIT
+            {{- end }}
+            {{- if .Values.config.paginationMaxLimit }}
+            - name: PAGINATION_MAX_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: PAGINATION_MAX_LIMIT
+            {{- end }}
+            {{- if .Values.config.paginationCursorMaxLimit }}
+            - name: PAGINATION_CURSOR_MAX_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: PAGINATION_CURSOR_MAX_LIMIT
+            {{- end }}
+            {{- if .Values.config.bcryptStrength }}
+            - name: BCRYPT_STRENGTH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: BCRYPT_STRENGTH
+            {{- end }}
+            {{- if .Values.config.corsAllowedOrigins }}
+            - name: CORS_ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_ALLOWED_ORIGINS
+            {{- end }}
+            {{- if .Values.config.corsAllowedMethods }}
+            - name: CORS_ALLOWED_METHODS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_ALLOWED_METHODS
+            {{- end }}
+            {{- if .Values.config.corsAllowedHeaders }}
+            - name: CORS_ALLOWED_HEADERS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_ALLOWED_HEADERS
+            {{- end }}
+            {{- if .Values.config.corsExposedHeaders }}
+            - name: CORS_EXPOSED_HEADERS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "realworld.configMapName" . }}
+                  key: CORS_EXPOSED_HEADERS
+            {{- end }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "realworld.secretName" . }}
+                  key: DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "realworld.secretName" . }}
+                  key: JWT_SECRET
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.backend.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.backend.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.backend.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.backend.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.backend.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.backend.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.backend.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.backend.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.backend.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.backend.probes.readiness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          {{- if $dbCaSecret }}
+          volumeMounts:
+            - name: db-ca
+              mountPath: /etc/realworld/db-ca
+              readOnly: true
+          {{- end }}
+      {{- if $dbCaSecret }}
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: {{ $dbCaSecret | toString | quote }}
+            items:
+              - key: {{ $dbCaKey | toString | quote }}
+                path: {{ $dbCaKey | toString | quote }}
+      {{- end }}

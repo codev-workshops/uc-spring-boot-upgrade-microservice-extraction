@@ -32,3 +32,10 @@ frontend/.next/
 frontend/out/
 frontend/.env*.local
 frontend/.git/
+
+### Local Observability Runtime Artifacts ###
+observability/.env
+observability/.backend.pid
+observability/.backend.log
+observability/prometheus/.secrets/
+observability/prometheus/.scrape_token

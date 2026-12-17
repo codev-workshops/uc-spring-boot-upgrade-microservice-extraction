@@ -11,6 +11,7 @@ import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
+import io.spring.application.user.FollowService;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
 import java.util.Optional;
@@ -23,7 +24,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ProfileApi.class)
-@Import({WebSecurityConfig.class, JacksonCustomizations.class})
+@Import({WebSecurityConfig.class, JacksonCustomizations.class, FollowService.class})
 public class ProfileApiTest extends TestWithCurrentUser {
   private User anotherUser;
 
@@ -71,7 +72,8 @@ public class ProfileApiTest extends TestWithCurrentUser {
         .post("/profiles/{username}/follow", anotherUser.getUsername())
         .prettyPeek()
         .then()
-        .statusCode(200);
+        .statusCode(200)
+        .body("profile.username", equalTo(anotherUser.getUsername()));
     verify(userRepository).saveRelation(new FollowRelation(user.getId(), anotherUser.getId()));
   }
 
@@ -89,7 +91,8 @@ public class ProfileApiTest extends TestWithCurrentUser {
         .delete("/profiles/{username}/follow", anotherUser.getUsername())
         .prettyPeek()
         .then()
-        .statusCode(200);
+        .statusCode(200)
+        .body("profile.username", equalTo(anotherUser.getUsername()));
 
     verify(userRepository).removeRelation(eq(followRelation));
   }

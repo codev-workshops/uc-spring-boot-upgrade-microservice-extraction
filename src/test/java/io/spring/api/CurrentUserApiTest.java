@@ -4,17 +4,20 @@ import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.UserQueryService;
+import io.spring.application.data.UserData;
 import io.spring.application.user.UserService;
 import io.spring.core.user.User;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,6 +86,12 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_get_401_for_malformed_authorization_header() throws Exception {
+    given().header("Authorization", "Token").when().get("/user").then().statusCode(401);
+    given().header("Authorization", "Token  ").when().get("/user").then().statusCode(401);
+  }
+
+  @Test
   public void should_update_current_user_profile() throws Exception {
     String newEmail = "newemail@example.com";
     String newBio = "updated";
@@ -106,7 +115,9 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
     when(userRepository.findByUsername(eq(newUsername))).thenReturn(Optional.empty());
     when(userRepository.findByEmail(eq(newEmail))).thenReturn(Optional.empty());
 
-    when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
+    when(userQueryService.findById(eq(user.getId())))
+        .thenReturn(
+            Optional.of(new UserData(user.getId(), newEmail, newUsername, newBio, defaultAvatar)));
 
     given()
         .contentType("application/json")
@@ -115,7 +126,16 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
         .when()
         .put("/user")
         .then()
-        .statusCode(200);
+        .statusCode(200)
+        .body("user.email", equalTo(newEmail))
+        .body("user.username", equalTo(newUsername))
+        .body("user.bio", equalTo(newBio))
+        .body("user.token", equalTo(token));
+
+    verify(userRepository).save(user);
+    Assertions.assertEquals(newEmail, user.getEmail());
+    Assertions.assertEquals(newUsername, user.getUsername());
+    Assertions.assertEquals(newBio, user.getBio());
   }
 
   @Test

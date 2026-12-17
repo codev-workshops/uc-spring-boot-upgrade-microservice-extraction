@@ -7,13 +7,20 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class CursorPageParameter<T> {
-  private static final int MAX_LIMIT = 1000;
-  private int limit = 20;
+  public static final int DEFAULT_LIMIT = 20;
+  public static final int DEFAULT_MAX_LIMIT = 1000;
+  private int limit = DEFAULT_LIMIT;
   private T cursor;
   private Direction direction;
 
   public CursorPageParameter(T cursor, int limit, Direction direction) {
-    setLimit(limit);
+    this(cursor, limit, direction, DEFAULT_LIMIT, DEFAULT_MAX_LIMIT);
+  }
+
+  public CursorPageParameter(
+      T cursor, int limit, Direction direction, int defaultLimit, int maxLimit) {
+    this.limit = Math.min(defaultLimit, maxLimit);
+    setLimit(limit, maxLimit);
     setCursor(cursor);
     setDirection(direction);
   }
@@ -30,9 +37,9 @@ public class CursorPageParameter<T> {
     this.cursor = cursor;
   }
 
-  private void setLimit(int limit) {
-    if (limit > MAX_LIMIT) {
-      this.limit = MAX_LIMIT;
+  private void setLimit(int limit, int maxLimit) {
+    if (limit > maxLimit) {
+      this.limit = maxLimit;
     } else if (limit > 0) {
       this.limit = limit;
     }

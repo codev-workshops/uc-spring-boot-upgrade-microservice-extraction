@@ -3,7 +3,7 @@ export const getRange = (start, end) => {
 };
 
 export const getPageInfo = ({ limit, pageCount, total, page }) => {
-  const totalPages = Math.floor(total / limit);
+  const totalPages = Math.max(0, Math.ceil(total / limit) - 1);
 
   let currentPage = page;
 
@@ -21,7 +21,7 @@ export const getPageInfo = ({ limit, pageCount, total, page }) => {
         lastPage + (pageCount - (lastPage - firstPage))
       );
     } else {
-      firstPage = Math.max(1, firstPage - (pageCount - (lastPage - firstPage)));
+      firstPage = Math.max(0, firstPage - (pageCount - (lastPage - firstPage)));
     }
   }
 

@@ -7,49 +7,48 @@ import graphql.schema.DataFetchingEnvironment;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.UserQueryService;
 import io.spring.application.data.UserData;
-import io.spring.application.data.UserWithToken;
 import io.spring.core.service.JwtService;
 import io.spring.graphql.DgsConstants.QUERY;
 import io.spring.graphql.DgsConstants.USERPAYLOAD;
+import io.spring.graphql.exception.AuthenticationException;
 import io.spring.graphql.types.User;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 @DgsComponent
 @AllArgsConstructor
 public class MeDatafetcher {
-  private UserQueryService userQueryService;
-  private JwtService jwtService;
+  private final UserQueryService userQueryService;
+  private final JwtService jwtService;
 
+  /**
+   * The token comes from the authentication that {@code JwtTokenFilter} built from the header. The
+   * header stays a required argument so that {@code me} without one still fails as before.
+   */
   @DgsData(parentType = DgsConstants.QUERY_TYPE, field = QUERY.Me)
   public DataFetcherResult<User> getMe(
-      @RequestHeader(value = "Authorization") String authorization,
-      DataFetchingEnvironment dataFetchingEnvironment) {
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    if (authentication instanceof AnonymousAuthenticationToken
-        || authentication.getPrincipal() == null) {
+      @RequestHeader(value = "Authorization") String authorization, DataFetchingEnvironment dfe) {
+    Optional<io.spring.core.user.User> current = SecurityUtil.getCurrentUser();
+    if (current.isEmpty()) {
       return null;
     }
-    io.spring.core.user.User user = (io.spring.core.user.User) authentication.getPrincipal();
+    io.spring.core.user.User user = current.get();
     UserData userData =
         userQueryService.findById(user.getId()).orElseThrow(ResourceNotFoundException::new);
-    UserWithToken userWithToken = new UserWithToken(userData, authorization.split(" ")[1]);
+    String token = SecurityUtil.getCurrentToken().orElseThrow(AuthenticationException::new);
     User result =
         User.newBuilder()
-            .email(userWithToken.getEmail())
-            .username(userWithToken.getUsername())
-            .token(userWithToken.getToken())
+            .email(userData.getEmail())
+            .username(userData.getUsername())
+            .token(token)
             .build();
     return DataFetcherResult.<User>newResult().data(result).localContext(user).build();
   }
 
   @DgsData(parentType = USERPAYLOAD.TYPE_NAME, field = USERPAYLOAD.User)
-  public DataFetcherResult<User> getUserPayloadUser(
-      DataFetchingEnvironment dataFetchingEnvironment) {
-    io.spring.core.user.User user = dataFetchingEnvironment.getLocalContext();
+  public DataFetcherResult<User> getUserPayloadUser(DataFetchingEnvironment dfe) {
+    io.spring.core.user.User user = dfe.getLocalContext();
     User result =
         User.newBuilder()
             .email(user.getEmail())

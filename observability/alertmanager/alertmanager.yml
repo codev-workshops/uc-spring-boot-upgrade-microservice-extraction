@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 1m
+
+route:
+  receiver: devin-oncall
+  group_by: ["alertname", "service"]
+  group_wait: 5s
+  group_interval: 15s
+  repeat_interval: 10m
+
+receivers:
+  - name: devin-oncall
+    webhook_configs:
+      - url: http://webhook-relay:8088/alertmanager
+        send_resolved: true
