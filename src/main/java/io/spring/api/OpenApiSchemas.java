@@ -16,44 +16,62 @@ final class OpenApiSchemas {
   private OpenApiSchemas() {}
 
   @Getter
-  @Schema(name = "RegisterUserRequest", description = "Wrapped user registration payload")
+  @Schema(
+      name = "RegisterUserRequest",
+      description = "Wrapped user registration payload",
+      additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
   static class RegisterUserRequest {
-    @Schema(implementation = RegisterParam.class)
+    @Schema(implementation = RegisterParam.class, requiredMode = Schema.RequiredMode.REQUIRED)
     private RegisterParam user;
   }
 
   @Getter
-  @Schema(name = "LoginUserRequest", description = "Wrapped user login payload")
+  @Schema(
+      name = "LoginUserRequest",
+      description = "Wrapped user login payload",
+      additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
   static class LoginUserRequest {
-    @Schema(implementation = LoginParam.class)
+    @Schema(implementation = LoginParam.class, requiredMode = Schema.RequiredMode.REQUIRED)
     private LoginParam user;
   }
 
   @Getter
-  @Schema(name = "UpdateUserRequest", description = "Wrapped current user update payload")
+  @Schema(
+      name = "UpdateUserRequest",
+      description = "Wrapped current user update payload",
+      additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
   static class UpdateUserRequest {
-    @Schema(implementation = UpdateUserParam.class)
+    @Schema(implementation = UpdateUserParam.class, requiredMode = Schema.RequiredMode.REQUIRED)
     private UpdateUserParam user;
   }
 
   @Getter
-  @Schema(name = "CreateArticleRequest", description = "Wrapped article creation payload")
+  @Schema(
+      name = "CreateArticleRequest",
+      description = "Wrapped article creation payload",
+      additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
   static class CreateArticleRequest {
-    @Schema(implementation = NewArticleParam.class)
+    @Schema(implementation = NewArticleParam.class, requiredMode = Schema.RequiredMode.REQUIRED)
     private NewArticleParam article;
   }
 
   @Getter
-  @Schema(name = "UpdateArticleRequest", description = "Wrapped article update payload")
+  @Schema(
+      name = "UpdateArticleRequest",
+      description = "Wrapped article update payload",
+      additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
   static class UpdateArticleRequest {
-    @Schema(implementation = UpdateArticleParam.class)
+    @Schema(implementation = UpdateArticleParam.class, requiredMode = Schema.RequiredMode.REQUIRED)
     private UpdateArticleParam article;
   }
 
   @Getter
-  @Schema(name = "CreateCommentRequest", description = "Wrapped comment creation payload")
+  @Schema(
+      name = "CreateCommentRequest",
+      description = "Wrapped comment creation payload",
+      additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
   static class CreateCommentRequest {
-    @Schema(implementation = NewCommentParam.class)
+    @Schema(implementation = NewCommentParam.class, requiredMode = Schema.RequiredMode.REQUIRED)
     private NewCommentParam comment;
   }
 

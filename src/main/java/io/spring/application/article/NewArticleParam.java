@@ -26,5 +26,8 @@ public class NewArticleParam {
   @NotBlank(message = "can't be empty")
   private String body;
 
+  @Schema(
+      description = "List of tags for the article (may be empty)",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   private List<String> tagList;
 }
