@@ -18,36 +18,42 @@ final class OpenApiSchemas {
   @Getter
   @Schema(name = "RegisterUserRequest", description = "Wrapped user registration payload")
   static class RegisterUserRequest {
+    @Schema(implementation = RegisterParam.class)
     private RegisterParam user;
   }
 
   @Getter
   @Schema(name = "LoginUserRequest", description = "Wrapped user login payload")
   static class LoginUserRequest {
+    @Schema(implementation = LoginParam.class)
     private LoginParam user;
   }
 
   @Getter
   @Schema(name = "UpdateUserRequest", description = "Wrapped current user update payload")
   static class UpdateUserRequest {
+    @Schema(implementation = UpdateUserParam.class)
     private UpdateUserParam user;
   }
 
   @Getter
   @Schema(name = "CreateArticleRequest", description = "Wrapped article creation payload")
   static class CreateArticleRequest {
+    @Schema(implementation = NewArticleParam.class)
     private NewArticleParam article;
   }
 
   @Getter
   @Schema(name = "UpdateArticleRequest", description = "Wrapped article update payload")
   static class UpdateArticleRequest {
+    @Schema(implementation = UpdateArticleParam.class)
     private UpdateArticleParam article;
   }
 
   @Getter
   @Schema(name = "CreateCommentRequest", description = "Wrapped comment creation payload")
   static class CreateCommentRequest {
+    @Schema(implementation = NewCommentParam.class)
     private NewCommentParam comment;
   }
 
