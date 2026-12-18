@@ -1,6 +1,7 @@
 package io.spring.application.user;
 
 import com.fasterxml.jackson.annotation.JsonRootName;
+import io.swagger.v3.oas.annotations.media.Schema;
 import javax.validation.constraints.Email;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(name = "UpdateUserParam", description = "Payload for updating the current user")
 public class UpdateUserParam {
 
   @Builder.Default

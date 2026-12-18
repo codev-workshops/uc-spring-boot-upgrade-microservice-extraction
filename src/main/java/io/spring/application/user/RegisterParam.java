@@ -1,6 +1,7 @@
 package io.spring.application.user;
 
 import com.fasterxml.jackson.annotation.JsonRootName;
+import io.swagger.v3.oas.annotations.media.Schema;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -11,6 +12,7 @@ import lombok.NoArgsConstructor;
 @JsonRootName("user")
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(name = "RegisterParam", description = "Payload for registering a new user")
 public class RegisterParam {
   @NotBlank(message = "can't be empty")
   @Email(message = "should be an email")

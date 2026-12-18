@@ -31,4 +31,10 @@ frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/.env*.local
-frontend/.git/
+frontend/.git
+
+### Contract tests (Python / Schemathesis) ###
+contract-tests/.venv/
+**/__pycache__/
+.pytest_cache/
+.hypothesis/
