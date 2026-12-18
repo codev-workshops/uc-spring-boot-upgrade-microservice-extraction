@@ -6,7 +6,6 @@ import io.spring.application.ArticleQueryService;
 import io.spring.application.Page;
 import io.spring.application.article.ArticleCommandService;
 import io.spring.application.article.NewArticleParam;
-import io.spring.application.data.ArticleData;
 import io.spring.application.data.ArticleDataList;
 import io.spring.core.article.Article;
 import io.spring.core.user.User;
@@ -80,7 +79,7 @@ public class ArticlesApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ArticleData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples =
                     @ExampleObject(name = "CreatedArticle", value = ARTICLE_RESPONSE_EXAMPLE))),
     @ApiResponse(
@@ -107,7 +106,7 @@ public class ArticlesApi {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = NewArticleParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.CreateArticleRequest.class),
                       examples =
                           @ExampleObject(
                               name = "CreateArticleRequest",

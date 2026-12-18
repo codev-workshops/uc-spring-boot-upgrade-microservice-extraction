@@ -63,7 +63,7 @@ public class UsersApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = UserWithToken.class),
+                schema = @Schema(implementation = OpenApiSchemas.UserResponse.class),
                 examples = @ExampleObject(name = "RegisteredUser", value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(
         responseCode = "422",
@@ -85,7 +85,7 @@ public class UsersApi {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = RegisterParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.RegisterUserRequest.class),
                       examples =
                           @ExampleObject(
                               name = "RegisterRequest",
@@ -114,7 +114,7 @@ public class UsersApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = UserWithToken.class),
+                schema = @Schema(implementation = OpenApiSchemas.UserResponse.class),
                 examples =
                     @ExampleObject(name = "AuthenticatedUser", value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(
@@ -136,7 +136,7 @@ public class UsersApi {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = LoginParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.LoginUserRequest.class),
                       examples =
                           @ExampleObject(
                               name = "LoginRequest",

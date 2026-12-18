@@ -60,7 +60,7 @@ public class ProfileApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ProfileData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
                 examples = @ExampleObject(name = "Profile", value = PROFILE_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "404", description = "User profile not found", content = @Content)
   })
@@ -87,7 +87,7 @@ public class ProfileApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ProfileData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
                 examples =
                     @ExampleObject(
                         name = "FollowedProfile",
@@ -126,7 +126,7 @@ public class ProfileApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ProfileData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
                 examples =
                     @ExampleObject(name = "UnfollowedProfile", value = PROFILE_RESPONSE_EXAMPLE))),
     @ApiResponse(

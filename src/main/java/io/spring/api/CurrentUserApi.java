@@ -56,7 +56,7 @@ public class CurrentUserApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = UserWithToken.class),
+                schema = @Schema(implementation = OpenApiSchemas.UserResponse.class),
                 examples = @ExampleObject(name = "CurrentUser", value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(
         responseCode = "401",
@@ -83,7 +83,7 @@ public class CurrentUserApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = UserWithToken.class),
+                schema = @Schema(implementation = OpenApiSchemas.UserResponse.class),
                 examples = @ExampleObject(name = "UpdatedUser", value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(
         responseCode = "401",
@@ -111,7 +111,7 @@ public class CurrentUserApi {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = UpdateUserParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.UpdateUserRequest.class),
                       examples =
                           @ExampleObject(
                               name = "UpdateUserRequest",

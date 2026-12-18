@@ -80,7 +80,7 @@ public class CommentsApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = CommentData.class),
+                schema = @Schema(implementation = OpenApiSchemas.CommentResponse.class),
                 examples =
                     @ExampleObject(name = "CreatedComment", value = COMMENT_RESPONSE_EXAMPLE))),
     @ApiResponse(
@@ -112,7 +112,7 @@ public class CommentsApi {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = NewCommentParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.CreateCommentRequest.class),
                       examples =
                           @ExampleObject(
                               name = "CreateCommentRequest",
@@ -139,7 +139,7 @@ public class CommentsApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = CommentData.class),
+                schema = @Schema(implementation = OpenApiSchemas.CommentsResponse.class),
                 examples =
                     @ExampleObject(name = "CommentsList", value = COMMENTS_LIST_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "404", description = "Article not found", content = @Content)

@@ -78,7 +78,7 @@ public class ArticleFavoriteApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ArticleData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples =
                     @ExampleObject(name = "FavoritedArticle", value = FAVORITED_ARTICLE_EXAMPLE))),
     @ApiResponse(
@@ -112,7 +112,7 @@ public class ArticleFavoriteApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ArticleData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples =
                     @ExampleObject(
                         name = "UnfavoritedArticle",

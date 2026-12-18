@@ -71,7 +71,7 @@ public class ArticleApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ArticleData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples = @ExampleObject(name = "Article", value = ARTICLE_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "404", description = "Article not found", content = @Content)
   })
@@ -99,7 +99,7 @@ public class ArticleApi {
         content =
             @Content(
                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = @Schema(implementation = ArticleData.class),
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples =
                     @ExampleObject(name = "UpdatedArticle", value = ARTICLE_RESPONSE_EXAMPLE))),
     @ApiResponse(
@@ -131,7 +131,7 @@ public class ArticleApi {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = UpdateArticleParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.UpdateArticleRequest.class),
                       examples =
                           @ExampleObject(
                               name = "UpdateArticleRequest",
