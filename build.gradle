@@ -5,8 +5,19 @@ plugins {
     id "com.netflix.dgs.codegen" version "5.0.6"
     id "com.diffplug.spotless" version "6.2.1"
     id 'jacoco'
+    id 'com.github.jk1.dependency-license-report' version '2.5'
+    id 'org.cyclonedx.bom' version '1.7.4'
 }
 
+licenseReport {
+    configurations = ['runtimeClasspath', 'testRuntimeClasspath']
+    renderers = [
+        new com.github.jk1.license.render.InventoryHtmlReportRenderer(),
+        new com.github.jk1.license.render.JsonReportRenderer()
+    ]
+}
+
+group = 'io.spring'
 version = '0.0.1-SNAPSHOT'
 sourceCompatibility = '11'
 targetCompatibility = '11'
