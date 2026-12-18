@@ -185,13 +185,13 @@ public class ArticlesApi {
       @Parameter(description = "Maximum number of articles to return", example = "20")
           @RequestParam(value = "limit", defaultValue = "20")
           int limit,
-      @Parameter(description = "Filter by tag name", example = "java")
+      @Parameter(description = "Filter by tag name (e.g. java)")
           @RequestParam(value = "tag", required = false)
           String tag,
-      @Parameter(description = "Filter by username who favorited the article", example = "john")
+      @Parameter(description = "Filter by username who favorited the article (e.g. john)")
           @RequestParam(value = "favorited", required = false)
           String favoritedBy,
-      @Parameter(description = "Filter by author username", example = "john")
+      @Parameter(description = "Filter by author username (e.g. john)")
           @RequestParam(value = "author", required = false)
           String author,
       @AuthenticationPrincipal User user) {
