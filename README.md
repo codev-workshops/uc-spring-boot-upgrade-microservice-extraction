@@ -34,9 +34,31 @@ And the code is organized as this:
 
 # Security
 
-Integration with Spring Security and add other filter for jwt token process.
+Integration with Spring Security with a custom filter for JWT token authentication.
 
-The secret key is stored in `application.properties`.
+JWT signing secrets are configured via environment variables and **must never be committed to source control**. Copy `.env.example` to `.env` (gitignored) or export the required variables in your shell before running the application:
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `JWT_SECRET` | Yes | _(none)_ | HS512 signing secret (minimum 64 bytes / characters). Generate with `openssl rand -base64 64 \| tr -d '\n'`. |
+| `JWT_SESSION_TIME` | No | `86400` | JWT expiration time in seconds (24 hours). |
+| `IMAGE_DEFAULT` | No | `https://static.productionready.io/images/smiley-cyrus.jpg` | Default user profile image URL. |
+
+Tests use a non-production dummy secret defined in `src/main/resources/application-test.properties`.
+
+## Secret Scanning (gitleaks & Pre-Commit Hook)
+
+This repository uses [gitleaks](https://github.com/gitleaks/gitleaks) and [husky](https://typicode.github.io/husky/) to prevent accidentally committing secrets.
+
+One-time developer setup at the repository root:
+
+```bash
+# 1. Install gitleaks (see https://github.com/gitleaks/gitleaks#installing)
+# 2. Install husky git hooks
+npm install
+```
+
+Once installed, `.husky/pre-commit` automatically runs `gitleaks protect --staged` on every commit and blocks commits containing detected secrets. Historical findings from the initial sync commit are scoped in `.gitleaks.toml` so scans only fail on newly introduced secrets.
 
 # Database
 
@@ -64,9 +86,12 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 ## Backend (Spring Boot)
 
-You'll need Java 11 installed.
+You'll need Java 11+ installed. Set `JWT_SECRET` (at least 64 bytes for HS512) before starting the backend:
 
-    ./gradlew bootRun
+```bash
+export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
+./gradlew bootRun
+```
 
 **Note**: `bootRun` automatically cleans and recreates the database with seed data on each run to avoid Flyway migration conflicts during development.
 

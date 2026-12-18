@@ -1,0 +1,18 @@
+title = "gitleaks config for uc-spring-boot-upgrade-microservice-extraction"
+
+[extend]
+# Inherit all default gitleaks rules
+useDefault = true
+
+[allowlist]
+description = "Allowlist historical initial sync commit (2026-09-03) and gitignored build/dependency directories"
+commits = [
+  # Initial sync commit containing historical jwt.secret in application.properties
+  # and static test JWT in DefaultJwtServiceTest.java (both migrated in HEAD; flagged for rotation)
+  "7acb734f7e71e80318d7c9f2fe755f637a61ee79",
+]
+paths = [
+  '''^build/''',
+  '''^node_modules/''',
+  '''^frontend/node_modules/''',
+]

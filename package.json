@@ -1,0 +1,11 @@
+{
+  "name": "uc-spring-boot-upgrade-microservice-extraction-hooks",
+  "private": true,
+  "description": "Git hooks (husky + gitleaks) for secret scanning before commit",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}
