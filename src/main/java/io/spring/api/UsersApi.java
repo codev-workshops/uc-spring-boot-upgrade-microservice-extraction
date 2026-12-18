@@ -141,8 +141,8 @@ public class UsersApi {
                           @ExampleObject(
                               name = "LoginRequest",
                               value =
-                                  "{\"user\":{\"email\":\"john@example.com\","
-                                      + "\"password\":\"password123\"}}")))
+                                  "{\"user\":{\"email\":\"user@example.com\","
+                                      + "\"password\":\"your-password\"}}")))
           @Valid
           @RequestBody
           LoginParam loginParam) {
