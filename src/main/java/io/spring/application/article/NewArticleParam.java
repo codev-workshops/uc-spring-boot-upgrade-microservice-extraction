@@ -1,6 +1,7 @@
 package io.spring.application.article;
 
 import com.fasterxml.jackson.annotation.JsonRootName;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import javax.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -13,6 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(name = "NewArticleParam", description = "Payload for creating a new article")
 public class NewArticleParam {
   @NotBlank(message = "can't be empty")
   @DuplicatedArticleConstraint
