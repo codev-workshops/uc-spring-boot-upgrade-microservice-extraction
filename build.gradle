@@ -9,6 +9,11 @@ plugins {
     id 'org.cyclonedx.bom' version '1.7.4'
 }
 
+group = 'io.spring'
+version = '0.0.1-SNAPSHOT'
+sourceCompatibility = '11'
+targetCompatibility = '11'
+
 licenseReport {
     configurations = ['runtimeClasspath', 'testRuntimeClasspath']
     renderers = [
@@ -17,14 +22,9 @@ licenseReport {
     ]
 }
 
-cyclonedxBom {
+tasks.named('cyclonedxBom') {
     outputs.upToDateWhen { false }
 }
-
-group = 'io.spring'
-version = '0.0.1-SNAPSHOT'
-sourceCompatibility = '11'
-targetCompatibility = '11'
 
 spotless {
     java {
