@@ -1,0 +1,8 @@
+build/
+.gradle/
+dev.db
+*.db
+frontend/
+.git/
+.idea/
+.DS_Store
