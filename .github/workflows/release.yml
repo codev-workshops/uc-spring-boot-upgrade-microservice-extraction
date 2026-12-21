@@ -28,6 +28,17 @@ jobs:
         with:
           cache-read-only: true
 
+      - name: Verify Gradle version matches tag
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          EXPECTED="${TAG_NAME#v}"
+          ACTUAL="$(./gradlew -q currentVersion -Prelease.quiet)"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Gradle version '${ACTUAL}' does not match tag '${TAG_NAME}' (expected '${EXPECTED}')."
+            exit 1
+          fi
+
       - name: Build application jar
         run: ./gradlew bootJar
 
