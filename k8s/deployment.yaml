@@ -1,0 +1,90 @@
+# NOTE: Before applying this manifest, create the required Secret:
+#   kubectl create secret generic conduit-secrets \
+#     --from-literal=DB_URL='jdbc:postgresql://postgres:5432/conduit' \
+#     --from-literal=DB_USERNAME='conduit' \
+#     --from-literal=DB_PASSWORD='change-me' \
+#     --from-literal=JWT_SECRET='replace-with-at-least-64-byte-base64-secret'
+#
+# NOTE: SQLite is file-based and cannot be shared across pods. Running with
+# replicas: 2 requires an external database configured via DB_URL (and DB_DRIVER
+# if using a driver other than org.sqlite.JDBC). If running with SQLite, set
+# replicas: 1.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: conduit-backend
+  labels:
+    app: conduit-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: conduit-backend
+  template:
+    metadata:
+      labels:
+        app: conduit-backend
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: conduit-backend
+          image: spring-boot-realworld-example-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: conduit-secrets
+                  key: DB_URL
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: conduit-secrets
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: conduit-secrets
+                  key: DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: conduit-secrets
+                  key: JWT_SECRET
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: conduit-backend
+  labels:
+    app: conduit-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: conduit-backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080

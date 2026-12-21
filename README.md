@@ -95,12 +95,70 @@ The frontend will run on http://localhost:3000 and connect to the backend on por
 
 **Note**: The `npm run dev` script includes `NODE_OPTIONS=--openssl-legacy-provider` for compatibility with newer Node versions, but Node 14-16 is still recommended for best compatibility.
 
+# Configuration (Environment Variables)
+
+Runtime settings in `src/main/resources/application.properties` can be overridden via environment variables:
+
+| Environment Variable | Default | Description |
+|---|---|---|
+| `DB_URL` | `jdbc:sqlite:dev.db` | JDBC connection URL |
+| `DB_DRIVER` | `org.sqlite.JDBC` | JDBC driver class name |
+| `DB_USERNAME` | *(empty)* | Database username |
+| `DB_PASSWORD` | *(empty)* | Database password |
+| `JWT_SECRET` | *(dev default)* | HS512 JWT signing secret (override in production) |
+| `JWT_SESSION_TIME` | `86400` | JWT expiration time in seconds |
+| `IMAGE_DEFAULT` | `https://static.productionready.io/images/smiley-cyrus.jpg` | Default user profile image URL |
+| `SERVER_PORT` | `8080` | HTTP server port |
+| `MYBATIS_LOG_LEVEL` | `INFO` | Log level for MyBatis read service and mappers |
+| `SHUTDOWN_TIMEOUT` | `20s` | Graceful shutdown timeout per lifecycle phase |
+
+# Actuator Endpoints
+
+Spring Boot Actuator exposes unauthenticated health and info endpoints for monitoring and Kubernetes probes:
+
+- `GET /actuator/health` — overall health status (`show-details=never`)
+- `GET /actuator/health/liveness` — Kubernetes liveness probe (`livenessState`)
+- `GET /actuator/health/readiness` — Kubernetes readiness probe (`readinessState` + DataSource check)
+- `GET /actuator/info` — application info
+
 # Try it out with [Docker](https://www.docker.com/)
 
 You'll need Docker installed.
-	
-    ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
-    docker run -p 8081:8080 spring-boot-realworld-example-app
+
+Build the multi-stage image using the `Dockerfile`:
+
+```bash
+docker build -t spring-boot-realworld-example-app:latest .
+docker run -p 8080:8080 \
+  -e JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" \
+  spring-boot-realworld-example-app:latest
+```
+
+Verify the container is healthy:
+
+```bash
+curl http://localhost:8080/actuator/health
+```
+
+# Deploy to Kubernetes
+
+1. Create the required `conduit-secrets` Secret (do not commit real credentials):
+
+```bash
+kubectl create secret generic conduit-secrets \
+  --from-literal=DB_URL='jdbc:postgresql://postgres:5432/conduit' \
+  --from-literal=DB_USERNAME='conduit' \
+  --from-literal=DB_PASSWORD='change-me' \
+  --from-literal=JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
+```
+
+2. Apply the Deployment and ClusterIP Service:
+
+```bash
+kubectl apply -f k8s/deployment.yaml
+```
+
+**Note**: SQLite is file-based and cannot be shared across pods. Running with `replicas: 2` requires an external database configured via `DB_URL` (and `DB_DRIVER` if not using SQLite); otherwise set `replicas: 1`.
 
 # Try it out with a RealWorld frontend
 
