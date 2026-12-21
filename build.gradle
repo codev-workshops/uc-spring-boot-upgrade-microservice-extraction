@@ -13,10 +13,18 @@ plugins {
     id 'io.gatling.gradle' version '3.11.5.2'
     id 'com.github.jk1.dependency-license-report' version '2.9'
     id 'org.cyclonedx.bom' version '2.3.1'
+    id 'pl.allegro.tech.build.axion-release' version '1.18.16'
 }
 
 group = 'io.spring'
-version = '0.0.1-SNAPSHOT'
+
+scmVersion {
+    tag {
+        prefix = 'v'
+    }
+}
+
+version = scmVersion.version
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
