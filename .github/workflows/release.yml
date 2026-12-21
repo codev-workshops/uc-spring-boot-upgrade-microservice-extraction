@@ -60,5 +60,6 @@ jobs:
         with:
           files: build/libs/*.jar
           fail_on_unmatched_files: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: ${{ steps.changelog.outputs.body_path }}
           generate_release_notes: ${{ steps.changelog.outputs.generate_release_notes }}
