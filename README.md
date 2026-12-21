@@ -36,11 +36,42 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The secret key is stored in `application.properties`.
+The secret key is configured via the `JWT_SECRET` environment variable (with a development default in `application.properties`).
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+It uses a ~~H2 in-memory database~~ sqlite database by default (for easy local test without losing test data after every restart), and can be switched to another database (e.g., PostgreSQL or MySQL) per environment via environment variables.
+
+# Configuration & Environment Variables
+
+Environment-specific settings in `src/main/resources/application.properties` can be overridden via environment variables:
+
+| Environment Variable | Property | Default | Description |
+|---|---|---|---|
+| `SERVER_PORT` | `server.port` | `8080` | HTTP server port |
+| `DB_URL` | `spring.datasource.url` | `jdbc:sqlite:dev.db` | JDBC connection URL |
+| `DB_DRIVER` | `spring.datasource.driver-class-name` | `org.sqlite.JDBC` | JDBC driver class name |
+| `DB_USERNAME` | `spring.datasource.username` | *(empty)* | Database username |
+| `DB_PASSWORD` | `spring.datasource.password` | *(empty)* | Database password |
+| `JWT_SECRET` | `jwt.secret` | *(dev default)* | Secret key for signing JWT tokens (set a strong value in non-dev environments) |
+| `JWT_SESSION_TIME` | `jwt.sessionTime` | `86400` | JWT session duration in seconds |
+| `IMAGE_DEFAULT` | `image.default` | `https://static.productionready.io/images/smiley-cyrus.jpg` | Default user profile image URL |
+| `MYBATIS_LOG_LEVEL` | `logging.level.io.spring.infrastructure.mybatis` | `INFO` | Log level for MyBatis mappers and read services |
+
+# Health Checks & Kubernetes Probes
+
+Spring Boot Actuator exposes unauthenticated health and info endpoints for container orchestration and monitoring:
+
+- `GET /actuator/health` — Overall application health (`200 OK`, `{"status":"UP"}`)
+- `GET /actuator/health/liveness` — Kubernetes `livenessProbe` endpoint (checks application liveness state)
+- `GET /actuator/health/readiness` — Kubernetes `readinessProbe` endpoint (checks readiness state and `db` DataSource connectivity; reports `DOWN` if the database is unreachable)
+- `GET /actuator/info` — Application metadata endpoint
+
+Health details are hidden from unauthenticated callers (`management.endpoint.health.show-details=when-authorized`).
+
+Example Kubernetes probe paths:
+- `livenessProbe.httpGet.path: /actuator/health/liveness` (port `8080` or `SERVER_PORT`)
+- `readinessProbe.httpGet.path: /actuator/health/readiness` (port `8080` or `SERVER_PORT`)
 
 ## Sample Data & Login Credentials
 
