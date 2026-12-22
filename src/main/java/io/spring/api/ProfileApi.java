@@ -3,11 +3,18 @@ package io.spring.api;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
-import io.spring.core.user.FollowRelation;
+import io.spring.application.user.FollowService;
 import io.spring.core.user.User;
-import io.spring.core.user.UserRepository;
-import java.util.HashMap;
-import java.util.Optional;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,60 +26,115 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(path = "profiles/{username}")
+@RequestMapping(path = "/profiles/{username}")
 @AllArgsConstructor
+@Tag(name = "Profiles", description = "View user profiles and follow or unfollow authors")
 public class ProfileApi {
-  private ProfileQueryService profileQueryService;
-  private UserRepository userRepository;
+  private static final String PROFILE_NOT_FOLLOWING_EXAMPLE =
+      """
+      {
+        "profile": {
+          "username": "jake",
+          "bio": "I work at statefarm",
+          "image": "https://static.productionready.io/images/smiley-cyrus.jpg",
+          "following": false
+        }
+      }
+      """;
+
+  private static final String PROFILE_FOLLOWING_EXAMPLE =
+      """
+      {
+        "profile": {
+          "username": "jake",
+          "bio": "I work at statefarm",
+          "image": "https://static.productionready.io/images/smiley-cyrus.jpg",
+          "following": true
+        }
+      }
+      """;
+
+  private final ProfileQueryService profileQueryService;
+  private final FollowService followService;
 
   @GetMapping
-  public ResponseEntity getProfile(
-      @PathVariable("username") String username, @AuthenticationPrincipal User user) {
-    return profileQueryService
-        .findByUsername(username, user)
-        .map(this::profileResponse)
-        .orElseThrow(ResourceNotFoundException::new);
+  @Operation(
+      summary = "Get a user profile",
+      description =
+          "Returns a user's public profile. Publicly accessible; when authenticated, `following` "
+              + "indicates whether the current user follows this profile.")
+  @SecurityRequirements({})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Profile found",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
+                examples = @ExampleObject(value = PROFILE_NOT_FOLLOWING_EXAMPLE))),
+    @ApiResponse(responseCode = "404", description = "Profile not found", content = @Content)
+  })
+  public ResponseEntity<Map<String, ProfileData>> getProfile(
+      @Parameter(description = "Target user's username", example = "jake") @PathVariable("username")
+          String username,
+      @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+    return profileResponse(username, user);
   }
 
   @PostMapping(path = "follow")
-  public ResponseEntity follow(
-      @PathVariable("username") String username, @AuthenticationPrincipal User user) {
-    return userRepository
-        .findByUsername(username)
-        .map(
-            target -> {
-              FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
-              userRepository.saveRelation(followRelation);
-              return profileResponse(profileQueryService.findByUsername(username, user).get());
-            })
-        .orElseThrow(ResourceNotFoundException::new);
+  @Operation(
+      summary = "Follow a user",
+      description = "Follows the specified user on behalf of the authenticated user.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "User followed",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
+                examples = @ExampleObject(value = PROFILE_FOLLOWING_EXAMPLE))),
+    @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+    @ApiResponse(responseCode = "404", description = "Profile not found", content = @Content)
+  })
+  public ResponseEntity<Map<String, ProfileData>> follow(
+      @Parameter(description = "Username to follow", example = "jake") @PathVariable("username")
+          String username,
+      @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+    followService.follow(username, user);
+    return profileResponse(username, user);
   }
 
   @DeleteMapping(path = "follow")
-  public ResponseEntity unfollow(
-      @PathVariable("username") String username, @AuthenticationPrincipal User user) {
-    Optional<User> userOptional = userRepository.findByUsername(username);
-    if (userOptional.isPresent()) {
-      User target = userOptional.get();
-      return userRepository
-          .findRelation(user.getId(), target.getId())
-          .map(
-              relation -> {
-                userRepository.removeRelation(relation);
-                return profileResponse(profileQueryService.findByUsername(username, user).get());
-              })
-          .orElseThrow(ResourceNotFoundException::new);
-    } else {
-      throw new ResourceNotFoundException();
-    }
+  @Operation(
+      summary = "Unfollow a user",
+      description = "Unfollows the specified user on behalf of the authenticated user.")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "User unfollowed",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
+                examples = @ExampleObject(value = PROFILE_NOT_FOLLOWING_EXAMPLE))),
+    @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+    @ApiResponse(responseCode = "404", description = "Profile not found", content = @Content)
+  })
+  public ResponseEntity<Map<String, ProfileData>> unfollow(
+      @Parameter(description = "Username to unfollow", example = "jake") @PathVariable("username")
+          String username,
+      @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+    followService.unfollow(username, user);
+    return profileResponse(username, user);
   }
 
-  private ResponseEntity profileResponse(ProfileData profile) {
-    return ResponseEntity.ok(
-        new HashMap<String, Object>() {
-          {
-            put("profile", profile);
-          }
-        });
+  private ResponseEntity<Map<String, ProfileData>> profileResponse(String username, User user) {
+    ProfileData profile =
+        profileQueryService
+            .findByUsername(username, user)
+            .orElseThrow(ResourceNotFoundException::new);
+    return ResponseEntity.ok(Map.of("profile", profile));
   }
 }

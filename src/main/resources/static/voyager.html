@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RealWorld GraphQL Voyager</title>
+    <style>
+      body {
+        height: 100vh;
+        margin: 0;
+        width: 100%;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      #voyager {
+        height: 100vh;
+      }
+    </style>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/graphql-voyager@2.1.0/dist/voyager.css"
+      integrity="sha384-49jZSfLwb0TRp7FzQz1V36BlJ08B5dUugyxacqmaSGEFYN1TgGjaSdjkwds4fNNr"
+      crossorigin="anonymous"
+    />
+    <script
+      src="https://cdn.jsdelivr.net/npm/graphql-voyager@2.1.0/dist/voyager.standalone.js"
+      integrity="sha384-AFNPWJb6p/jNI0RfFJDZUs1McpGv9J81HF7A8fhwf1GuXhwYVXJlTq5RPBKgZBKG"
+      crossorigin="anonymous"
+    ></script>
+  </head>
+  <body>
+    <div id="voyager">Loading GraphQL Voyager...</div>
+    <script>
+      const { voyagerIntrospectionQuery: query } = GraphQLVoyager;
+      const graphqlUrl = new URL("graphql", window.location.href);
+
+      fetch(graphqlUrl, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query }),
+      })
+        .then((response) => response.json())
+        .then((introspection) => {
+          GraphQLVoyager.renderVoyager(document.getElementById("voyager"), {
+            introspection,
+            displayOptions: {
+              skipRelay: false,
+              showLeafFields: true,
+            },
+          });
+        })
+        .catch((err) => {
+          document.getElementById("voyager").textContent =
+            "Failed to introspect " + graphqlUrl + ": " + err.message;
+        });
+    </script>
+  </body>
+</html>

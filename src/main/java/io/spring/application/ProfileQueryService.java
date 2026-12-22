@@ -2,9 +2,9 @@ package io.spring.application;
 
 import io.spring.application.data.ProfileData;
 import io.spring.application.data.UserData;
+import io.spring.application.readservice.UserReadService;
+import io.spring.application.readservice.UserRelationshipReadService;
 import io.spring.core.user.User;
-import io.spring.infrastructure.mybatis.readservice.UserReadService;
-import io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 @Component
 @AllArgsConstructor
 public class ProfileQueryService {
-  private UserReadService userReadService;
-  private UserRelationshipQueryService userRelationshipQueryService;
+  private final UserReadService userReadService;
+  private final UserRelationshipReadService userRelationshipReadService;
 
   public Optional<ProfileData> findByUsername(String username, User currentUser) {
     UserData userData = userReadService.findByUsername(username);
@@ -27,7 +27,7 @@ public class ProfileQueryService {
               userData.getBio(),
               userData.getImage(),
               currentUser != null
-                  && userRelationshipQueryService.isUserFollowing(
+                  && userRelationshipReadService.isUserFollowing(
                       currentUser.getId(), userData.getId()));
       return Optional.of(profileData);
     }

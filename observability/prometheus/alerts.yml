@@ -1,0 +1,79 @@
+groups:
+  - name: realworld-sre-alerts
+    rules:
+      - alert: RealWorldBackendDown
+        expr: up{job="realworld-backend"} == 0
+        for: 15s
+        labels:
+          severity: critical
+          service: realworld-backend
+          runbook: RUNBOOK.md
+        annotations:
+          summary: "RealWorld backend scrape target is down"
+          description: "Prometheus has been unable to scrape /actuator/prometheus on {{ $labels.instance }} for 15s."
+
+      - alert: RealWorldHigh5xxErrorRate
+        expr: sum by (method, uri, exception) (rate(http_server_requests_seconds_count{status=~"5.."}[1m])) > 0.05
+        for: 15s
+        labels:
+          severity: critical
+          service: realworld-backend
+          runbook: RUNBOOK.md
+        annotations:
+          summary: "HTTP 5xx error spike on {{ $labels.method }} {{ $labels.uri }}"
+          description: "5xx rate is {{ printf \"%.2f\" $value }} req/s for {{ $labels.method }} {{ $labels.uri }} (exception={{ $labels.exception }})."
+
+      - alert: RealWorldHighLatencyP95
+        expr: max by (method, uri) (http_server_requests_seconds{quantile="0.95", uri!~"/actuator.*"}) > 2
+        for: 30s
+        labels:
+          severity: warning
+          service: realworld-backend
+          runbook: RUNBOOK.md
+        annotations:
+          summary: "High p95 latency on {{ $labels.method }} {{ $labels.uri }}"
+          description: "p95 latency is {{ printf \"%.2f\" $value }}s (SLO <= 2.0s) on {{ $labels.method }} {{ $labels.uri }}."
+
+      - alert: RealWorldHikariPoolExhaustion
+        expr: hikaricp_connections_pending > 0 or (hikaricp_connections_active / clamp_min(hikaricp_connections_max, 1)) > 0.85
+        for: 15s
+        labels:
+          severity: critical
+          service: realworld-backend
+          runbook: "RUNBOOK.md#failure-mode-1-database-connection-exhaustion"
+        annotations:
+          summary: "HikariCP connection pool nearing or at exhaustion"
+          description: "HikariCP pool is saturated (active/max > 85% or pending connections > 0)."
+
+      - alert: RealWorldHikariConnectionTimeout
+        expr: increase(hikaricp_connections_timeout_total[2m]) > 0
+        for: 5s
+        labels:
+          severity: critical
+          service: realworld-backend
+          runbook: "RUNBOOK.md#failure-mode-1-database-connection-exhaustion"
+        annotations:
+          summary: "HikariCP connection acquisition timeouts detected"
+          description: "{{ printf \"%.0f\" $value }} HikariCP connection timeouts occurred in the last 2m."
+
+      - alert: RealWorldHighJvmHeapUsage
+        expr: 100 * (sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"})) > 85
+        for: 30s
+        labels:
+          severity: warning
+          service: realworld-backend
+          runbook: "RUNBOOK.md#failure-mode-2-jvm-heap-exhaustion--oom"
+        annotations:
+          summary: "JVM heap usage above 85%"
+          description: "JVM heap utilization is {{ printf \"%.1f\" $value }}%."
+
+      - alert: RealWorldLoginFailureSpike
+        expr: increase(users_login_total{outcome="failure"}[1m]) >= 10
+        for: 10s
+        labels:
+          severity: warning
+          service: realworld-backend
+          runbook: "RUNBOOK.md#failure-mode-4-authentication--jwt-failures"
+        annotations:
+          summary: "Login failure spike detected"
+          description: "{{ printf \"%.0f\" $value }} failed login attempts recorded in the last 1m (possible credential stuffing or auth misconfiguration)."
