@@ -119,12 +119,26 @@ public class UsersApi {
                 examples = @ExampleObject(value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(
         responseCode = "422",
-        description = "Invalid email or password",
+        description = "Validation error or invalid email/password",
         content =
             @Content(
                 mediaType = "application/json",
-                schema = @Schema(implementation = OpenApiSchemas.AuthErrorResponse.class),
-                examples = @ExampleObject(value = "{\"message\": \"invalid email or password\"}")))
+                schema =
+                    @Schema(
+                        oneOf = {
+                          OpenApiSchemas.ValidationErrorResponse.class,
+                          OpenApiSchemas.AuthErrorResponse.class
+                        }),
+                examples = {
+                  @ExampleObject(
+                      name = "invalidCredentials",
+                      summary = "Invalid email or password",
+                      value = "{\"message\": \"invalid email or password\"}"),
+                  @ExampleObject(
+                      name = "validationError",
+                      summary = "Missing or malformed login field",
+                      value = "{\"errors\": {\"password\": [\"can't be empty\"]}}")
+                }))
   })
   public ResponseEntity<Map<String, UserWithToken>> login(
       @io.swagger.v3.oas.annotations.parameters.RequestBody(

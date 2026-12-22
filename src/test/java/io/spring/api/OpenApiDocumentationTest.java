@@ -81,6 +81,16 @@ public class OpenApiDocumentationTest {
     Assertions.assertNotNull(schemas.get("ProfileResponse").get("properties").get("profile"));
     Assertions.assertNotNull(schemas.get("TagsResponse").get("properties").get("tags"));
     Assertions.assertNotNull(schemas.get("ArticleStatsResponse").get("properties").get("stats"));
+    JsonNode login422Schema =
+        paths
+            .get("/users/login")
+            .get("post")
+            .get("responses")
+            .get("422")
+            .get("content")
+            .get("application/json")
+            .get("schema");
+    Assertions.assertEquals(2, login422Schema.get("oneOf").size());
 
     // Public endpoints must override the global security requirement with an empty list.
     List<String[]> publicOperations =
