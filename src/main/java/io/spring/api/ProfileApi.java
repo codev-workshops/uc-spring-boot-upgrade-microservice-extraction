@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -70,6 +71,7 @@ public class ProfileApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
                 examples = @ExampleObject(value = PROFILE_NOT_FOLLOWING_EXAMPLE))),
     @ApiResponse(responseCode = "404", description = "Profile not found", content = @Content)
   })
@@ -91,6 +93,7 @@ public class ProfileApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
                 examples = @ExampleObject(value = PROFILE_FOLLOWING_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
     @ApiResponse(responseCode = "404", description = "Profile not found", content = @Content)
@@ -114,6 +117,7 @@ public class ProfileApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ProfileResponse.class),
                 examples = @ExampleObject(value = PROFILE_NOT_FOLLOWING_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
     @ApiResponse(responseCode = "404", description = "Profile not found", content = @Content)

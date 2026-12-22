@@ -73,6 +73,7 @@ public class CommentsApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.CommentResponse.class),
                 examples = @ExampleObject(value = COMMENT_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
     @ApiResponse(responseCode = "404", description = "Article not found", content = @Content),
@@ -82,6 +83,7 @@ public class CommentsApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ValidationErrorResponse.class),
                 examples =
                     @ExampleObject(value = "{\"errors\": {\"body\": [\"can't be empty\"]}}")))
   })
@@ -96,7 +98,7 @@ public class CommentsApi {
               content =
                   @Content(
                       mediaType = "application/json",
-                      schema = @Schema(implementation = NewCommentParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.CreateCommentRequest.class),
                       examples =
                           @ExampleObject(
                               value =
@@ -130,6 +132,7 @@ public class CommentsApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.CommentsResponse.class),
                 examples =
                     @ExampleObject(
                         value =

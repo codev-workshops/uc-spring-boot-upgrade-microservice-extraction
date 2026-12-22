@@ -76,6 +76,7 @@ public class ArticleApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples = @ExampleObject(value = ARTICLE_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "404", description = "Article not found", content = @Content)
   })
@@ -104,6 +105,7 @@ public class ArticleApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples = @ExampleObject(value = ARTICLE_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
     @ApiResponse(
@@ -117,6 +119,7 @@ public class ArticleApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ValidationErrorResponse.class),
                 examples =
                     @ExampleObject(value = "{\"errors\": {\"title\": [\"already exists\"]}}")))
   })
@@ -131,7 +134,7 @@ public class ArticleApi {
               content =
                   @Content(
                       mediaType = "application/json",
-                      schema = @Schema(implementation = UpdateArticleParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.UpdateArticleRequest.class),
                       examples =
                           @ExampleObject(
                               value =

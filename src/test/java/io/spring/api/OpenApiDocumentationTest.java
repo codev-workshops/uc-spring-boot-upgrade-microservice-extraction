@@ -59,11 +59,28 @@ public class OpenApiDocumentationTest {
             .andExpect(jsonPath("$.paths['/tags']", notNullValue()))
             .andReturn();
 
-    JsonNode paths = objectMapper.readTree(result.getResponse().getContentAsString()).get("paths");
+    JsonNode root = objectMapper.readTree(result.getResponse().getContentAsString());
+    JsonNode paths = root.get("paths");
+    JsonNode schemas = root.get("components").get("schemas");
     Assertions.assertNull(
         paths.get("/graphql"), "Internal DGS /graphql should not be in REST spec");
     Assertions.assertNull(
         paths.get("/schema.json"), "Internal DGS /schema.json should not be in REST spec");
+
+    // Verify RealWorld envelope request & response schemas are emitted in components.schemas.
+    Assertions.assertNotNull(schemas.get("CreateArticleRequest").get("properties").get("article"));
+    Assertions.assertNotNull(schemas.get("UpdateArticleRequest").get("properties").get("article"));
+    Assertions.assertNotNull(schemas.get("ArticleResponse").get("properties").get("article"));
+    Assertions.assertNotNull(schemas.get("CreateCommentRequest").get("properties").get("comment"));
+    Assertions.assertNotNull(schemas.get("CommentResponse").get("properties").get("comment"));
+    Assertions.assertNotNull(schemas.get("CommentsResponse").get("properties").get("comments"));
+    Assertions.assertNotNull(schemas.get("RegisterUserRequest").get("properties").get("user"));
+    Assertions.assertNotNull(schemas.get("LoginUserRequest").get("properties").get("user"));
+    Assertions.assertNotNull(schemas.get("UpdateUserRequest").get("properties").get("user"));
+    Assertions.assertNotNull(schemas.get("UserResponse").get("properties").get("user"));
+    Assertions.assertNotNull(schemas.get("ProfileResponse").get("properties").get("profile"));
+    Assertions.assertNotNull(schemas.get("TagsResponse").get("properties").get("tags"));
+    Assertions.assertNotNull(schemas.get("ArticleStatsResponse").get("properties").get("stats"));
 
     // Public endpoints must override the global security requirement with an empty list.
     List<String[]> publicOperations =
@@ -127,6 +144,7 @@ public class OpenApiDocumentationTest {
     mockMvc
         .perform(get("/voyager.html"))
         .andExpect(status().isOk())
-        .andExpect(content().string(containsString("GraphQLVoyager")));
+        .andExpect(content().string(containsString("GraphQLVoyager.renderVoyager")))
+        .andExpect(content().string(containsString("integrity=\"sha384-")));
   }
 }

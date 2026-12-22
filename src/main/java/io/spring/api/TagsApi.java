@@ -4,6 +4,7 @@ import io.spring.application.TagsQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -36,6 +37,7 @@ public class TagsApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.TagsResponse.class),
                 examples =
                     @ExampleObject(
                         value = "{\"tags\": [\"reactjs\", \"angularjs\", \"dragons\"]}")))

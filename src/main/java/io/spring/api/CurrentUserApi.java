@@ -60,6 +60,7 @@ public class CurrentUserApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.UserResponse.class),
                 examples = @ExampleObject(value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
   })
@@ -81,6 +82,7 @@ public class CurrentUserApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.UserResponse.class),
                 examples = @ExampleObject(value = USER_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
     @ApiResponse(
@@ -89,6 +91,7 @@ public class CurrentUserApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ValidationErrorResponse.class),
                 examples =
                     @ExampleObject(value = "{\"errors\": {\"email\": [\"should be an email\"]}}")))
   })
@@ -102,7 +105,7 @@ public class CurrentUserApi {
               content =
                   @Content(
                       mediaType = "application/json",
-                      schema = @Schema(implementation = UpdateUserParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.UpdateUserRequest.class),
                       examples =
                           @ExampleObject(
                               value =

@@ -102,6 +102,7 @@ public class ArticlesApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ArticleResponse.class),
                 examples = @ExampleObject(value = ARTICLE_RESPONSE_EXAMPLE))),
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
     @ApiResponse(
@@ -110,6 +111,7 @@ public class ArticlesApi {
         content =
             @Content(
                 mediaType = "application/json",
+                schema = @Schema(implementation = OpenApiSchemas.ValidationErrorResponse.class),
                 examples =
                     @ExampleObject(value = "{\"errors\": {\"title\": [\"can't be empty\"]}}")))
   })
@@ -120,7 +122,7 @@ public class ArticlesApi {
               content =
                   @Content(
                       mediaType = "application/json",
-                      schema = @Schema(implementation = NewArticleParam.class),
+                      schema = @Schema(implementation = OpenApiSchemas.CreateArticleRequest.class),
                       examples =
                           @ExampleObject(
                               value =
