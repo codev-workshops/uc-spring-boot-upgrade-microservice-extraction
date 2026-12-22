@@ -157,4 +157,38 @@ public class OpenApiDocumentationTest {
         .andExpect(content().string(containsString("GraphQLVoyager.renderVoyager")))
         .andExpect(content().string(containsString("integrity=\"sha384-")));
   }
+
+  @Test
+  public void should_honor_forwarded_prefix_for_swagger_ui_and_api_docs() throws Exception {
+    mockMvc
+        .perform(get("/swagger-ui.html").header("X-Forwarded-Prefix", "/api"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(
+            result -> {
+              String location = result.getResponse().getHeader("Location");
+              Assertions.assertNotNull(location);
+              Assertions.assertTrue(
+                  location.startsWith("/api/swagger-ui/index.html"),
+                  "Expected redirect under /api prefix, got: " + location);
+            });
+
+    mockMvc
+        .perform(get("/v3/api-docs/swagger-config").header("X-Forwarded-Prefix", "/api"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.url", is("/api/v3/api-docs")))
+        .andExpect(jsonPath("$.configUrl", is("/api/v3/api-docs/swagger-config")));
+
+    mockMvc
+        .perform(get("/v3/api-docs").header("X-Forwarded-Prefix", "/api"))
+        .andExpect(status().isOk())
+        .andExpect(
+            result -> {
+              JsonNode servers =
+                  objectMapper.readTree(result.getResponse().getContentAsString()).get("servers");
+              Assertions.assertNotNull(servers);
+              Assertions.assertTrue(
+                  servers.get(0).get("url").asText().endsWith("/api"),
+                  "Expected OpenAPI server URL to end with /api, got: " + servers);
+            });
+  }
 }
