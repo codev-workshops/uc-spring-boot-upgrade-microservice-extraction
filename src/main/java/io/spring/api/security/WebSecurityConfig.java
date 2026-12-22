@@ -75,6 +75,13 @@ public class WebSecurityConfig {
                     .permitAll()
                     .requestMatchers(antMatcher("/graphql"))
                     .permitAll()
+                    .requestMatchers(
+                        antMatcher("/swagger-ui/**"),
+                        antMatcher("/swagger-ui.html"),
+                        antMatcher("/v3/api-docs/**"),
+                        antMatcher("/voyager"),
+                        antMatcher("/voyager.html"))
+                    .permitAll()
                     .requestMatchers(antMatcher(HttpMethod.GET, "/articles/feed"))
                     .authenticated()
                     .requestMatchers(antMatcher(HttpMethod.GET, "/articles/bookmarked"))
