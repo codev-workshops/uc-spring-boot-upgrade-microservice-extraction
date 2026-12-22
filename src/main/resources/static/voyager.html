@@ -19,18 +19,22 @@
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/graphql-voyager@2.1.0/dist/voyager.css"
+      integrity="sha384-49jZSfLwb0TRp7FzQz1V36BlJ08B5dUugyxacqmaSGEFYN1TgGjaSdjkwds4fNNr"
+      crossorigin="anonymous"
     />
-    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/graphql-voyager@2.1.0/dist/voyager.standalone.js"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/graphql-voyager@2.1.0/dist/voyager.standalone.js"
+      integrity="sha384-AFNPWJb6p/jNI0RfFJDZUs1McpGv9J81HF7A8fhwf1GuXhwYVXJlTq5RPBKgZBKG"
+      crossorigin="anonymous"
+    ></script>
   </head>
   <body>
     <div id="voyager">Loading GraphQL Voyager...</div>
     <script>
       const { voyagerIntrospectionQuery: query } = GraphQLVoyager;
-      const root = ReactDOM.createRoot(document.getElementById("voyager"));
+      const graphqlUrl = new URL("graphql", window.location.href);
 
-      fetch("/graphql", {
+      fetch(graphqlUrl, {
         method: "POST",
         headers: {
           Accept: "application/json",
@@ -40,19 +44,17 @@
       })
         .then((response) => response.json())
         .then((introspection) => {
-          root.render(
-            React.createElement(GraphQLVoyager.Voyager, {
-              introspection,
-              displayOptions: {
-                skipRelay: false,
-                showLeafFields: true,
-              },
-            })
-          );
+          GraphQLVoyager.renderVoyager(document.getElementById("voyager"), {
+            introspection,
+            displayOptions: {
+              skipRelay: false,
+              showLeafFields: true,
+            },
+          });
         })
         .catch((err) => {
           document.getElementById("voyager").textContent =
-            "Failed to introspect /graphql: " + err.message;
+            "Failed to introspect " + graphqlUrl + ": " + err.message;
         });
     </script>
   </body>
